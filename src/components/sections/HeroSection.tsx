@@ -127,7 +127,7 @@ const HeroSection = () => {
           </span>
         </motion.div>
 
-        <h1 key={heroLoading ? "placeholder" : "live"} className={`display-hero text-white mb-6 max-w-[800px] mx-auto min-h-[1.1em] ${heroLoading ? "invisible" : ""}`}>
+        <h1 key={heroLoading ? "placeholder" : "live"} className={`display-hero text-white mb-6 max-w-[800px] mx-auto min-h-[3.3em] sm:min-h-[2.2em] ${heroLoading ? "invisible" : ""}`}>
           {headlineWords.map((word, i) => {
             if (i === compassionIndex) {
               return <span key={i} className="inline-block mr-3"><CompassionText /></span>;
@@ -138,7 +138,7 @@ const HeroSection = () => {
           })}
         </h1>
 
-        <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.25, duration: 0.45 }} className={`text-[clamp(14px,1.6vw,17px)] font-[400] text-white/65 max-w-[540px] mx-auto mb-8 sm:mb-10 leading-[1.8] px-1 min-h-[2.5em] ${heroLoading ? "invisible" : ""}`}>
+        <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.25, duration: 0.45 }} className={`text-[clamp(14px,1.6vw,17px)] font-[400] text-white/65 max-w-[540px] mx-auto mb-8 sm:mb-10 leading-[1.8] px-1 min-h-[4em] sm:min-h-[3.6em] ${heroLoading ? "invisible" : ""}`}>
           {activeSubtitle}
         </motion.p>
 

@@ -37,7 +37,8 @@ const heroFields: FieldConfig[] = [
 const statsFields: FieldConfig[] = [
   { key: 'label', label: 'Label', type: 'text', required: true },
   { key: 'value', label: 'Value', type: 'text', required: true },
-  { key: 'icon', label: 'Icon', type: 'icon', iconSet: ['Heart', 'Users', 'BookOpen', 'GraduationCap', 'Stethoscope', 'Activity', 'TrendingUp', 'HeartHandshake', 'Home', 'Shield'] },
+  // No iconSet: KPIStatCard resolves any icon name, so the full set is offered.
+  { key: 'icon', label: 'Icon', type: 'icon' },
 ];
 
 const initiativeFields: FieldConfig[] = [

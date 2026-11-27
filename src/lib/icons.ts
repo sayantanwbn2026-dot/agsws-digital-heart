@@ -14,8 +14,8 @@
 import {
   Activity, Award, BarChart2, BarChart3, BookOpen, Building2, Calendar, CheckCircle2, Clock,
   CreditCard, Eye, FileCheck, FileText, Gift, Globe, GraduationCap, Handshake,
-  Heart, HeartHandshake, Home, IdCard, Image, Library, Lightbulb, Lock, Mail,
-  MapPin, Monitor, MousePointer2, Newspaper, Phone, Pill, Scale, Shield, ShieldCheck,
+  Heart, HeartHandshake, Home, IdCard, Image, IndianRupee, Library, Lightbulb,
+  Lock, Mail, MapPin, Monitor, MousePointer2, Newspaper, Phone, Pill, Scale, Shield, ShieldCheck,
   Sparkles, Star, Stethoscope, Target, TrendingUp, Truck, User, UserPlus, Users, Wrench,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -24,8 +24,8 @@ import { useEffect, useState } from "react";
 export const ICON_MAP: Record<string, LucideIcon> = {
   Activity, Award, BarChart2, BarChart3, BookOpen, Building2, Calendar, CheckCircle2, Clock,
   CreditCard, Eye, FileCheck, FileText, Gift, Globe, GraduationCap, Handshake,
-  Heart, HeartHandshake, Home, IdCard, Image, Library, Lightbulb, Lock, Mail,
-  MapPin, Monitor, MousePointer2, Newspaper, Phone, Pill, Scale, Shield, ShieldCheck,
+  Heart, HeartHandshake, Home, IdCard, Image, IndianRupee, Library, Lightbulb,
+  Lock, Mail, MapPin, Monitor, MousePointer2, Newspaper, Phone, Pill, Scale, Shield, ShieldCheck,
   Sparkles, Star, Stethoscope, Target, TrendingUp, Truck, User, UserPlus, Users, Wrench,
 };
 
