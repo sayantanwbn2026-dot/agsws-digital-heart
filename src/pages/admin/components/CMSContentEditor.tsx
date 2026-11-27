@@ -17,13 +17,27 @@ import toast from 'react-hot-toast';
 export interface FieldConfig {
   key: string;
   label: string;
-  type: 'text' | 'textarea' | 'number' | 'boolean' | 'image' | 'date' | 'select';
+  type: 'text' | 'textarea' | 'number' | 'boolean' | 'image' | 'date' | 'select' | 'icon';
   required?: boolean;
   resolution?: string;
   options?: { label: string; value: string }[];
   placeholder?: string;
   imageFolder?: string;
+  /** For `icon` fields: the names the consuming public component can render. */
+  iconSet?: string[];
+  /** For `slug` style fields: derive from this field until edited by hand. */
+  autoFrom?: string;
 }
+
+/** URL-safe slug, so editors never have to hand-craft one. */
+export const slugify = (v: string) =>
+  (v || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
 
 interface CMSContentEditorProps {
   table: string;
@@ -41,6 +55,26 @@ const CMSContentEditor = ({ table, title, fields, singleRow = false }: CMSConten
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [showSearch, setShowSearch] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  // Snapshot of the row as opened, to detect unsaved edits.
+  const [baseline, setBaseline] = useState<string>('');
+
+  const isDirty = Boolean(editItem) && JSON.stringify(editItem) !== baseline;
+
+  // Warn before a tab close / reload would discard an in-progress edit.
+  useEffect(() => {
+    if (!isDirty) return;
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [isDirty]);
+
+  const closeEditor = () => {
+    if (isDirty && !confirm('Discard your unsaved changes?')) return;
+    setEditItem(null);
+    setIsNew(false);
+    setErrors({});
+  };
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -74,6 +108,28 @@ const CMSContentEditor = ({ table, title, fields, singleRow = false }: CMSConten
 
   const handleSave = async () => {
     if (!editItem) return;
+
+    // Required fields were previously advertised with an asterisk but never
+    // enforced, so a row could be saved with no title/slug and break the
+    // public page that renders it.
+    const missing: Record<string, string> = {};
+    fields.forEach((f) => {
+      if (!f.required) return;
+      const v = editItem[f.key];
+      const empty = v === undefined || v === null || (typeof v === 'string' && !v.trim());
+      if (empty) missing[f.key] = `${f.label} is required`;
+    });
+    if (Object.keys(missing).length) {
+      setErrors(missing);
+      toast.error(
+        Object.keys(missing).length === 1
+          ? Object.values(missing)[0]
+          : `${Object.keys(missing).length} required fields are empty`
+      );
+      return;
+    }
+    setErrors({});
+
     // Enforce the "max 3 featured" rule before writing (mirrors the per-row
     // quick toggle) so the constraint holds no matter where it's edited.
     if (fields.some(f => f.key === 'is_featured') && editItem.is_featured) {
@@ -99,6 +155,7 @@ const CMSContentEditor = ({ table, title, fields, singleRow = false }: CMSConten
         await Promise.all(others.map(o => update(table, o.id, { is_impact_story: false })));
       }
       setEditItem(null);
+      setBaseline('');
       setIsNew(false);
       fetchItems();
       notifyCMSContentUpdated();
@@ -249,12 +306,16 @@ const CMSContentEditor = ({ table, title, fields, singleRow = false }: CMSConten
     });
     defaults.sort_order = items.length;
     setEditItem(defaults);
+    setBaseline(JSON.stringify(defaults));
     setIsNew(true);
+    setErrors({});
   };
 
   const openEdit = (item: any) => {
     setEditItem({ ...item });
+    setBaseline(JSON.stringify({ ...item }));
     setIsNew(false);
+    setErrors({});
   };
 
   const toggleSelect = (id: string) => {
@@ -326,9 +387,13 @@ const CMSContentEditor = ({ table, title, fields, singleRow = false }: CMSConten
               <CMSFieldRenderer
                 field={field}
                 item={item}
+                error={errors[field.key]}
                 onChange={(val) => {
                   const updated = { ...item, [field.key]: val };
                   setItems([updated]);
+                  if (errors[field.key]) {
+                    setErrors((e) => { const n = { ...e }; delete n[field.key]; return n; });
+                  }
                 }}
                 uploadImage={uploadImage}
               />
@@ -560,7 +625,7 @@ const CMSContentEditor = ({ table, title, fields, singleRow = false }: CMSConten
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
-            onClick={(e) => e.target === e.currentTarget && (setEditItem(null), setIsNew(false))}
+            onClick={(e) => { if (e.target === e.currentTarget) closeEditor(); }}
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.96, y: 16 }}
@@ -570,7 +635,7 @@ const CMSContentEditor = ({ table, title, fields, singleRow = false }: CMSConten
             >
               <div className="px-6 py-4 border-b border-border flex items-center justify-between">
                 <h3 className="font-semibold text-sm text-foreground">{isNew ? 'New Item' : 'Edit Item'}</h3>
-                <button onClick={() => { setEditItem(null); setIsNew(false); }} className="p-1.5 rounded-lg hover:bg-muted transition-colors">
+                <button onClick={closeEditor} className="p-1.5 rounded-lg hover:bg-muted transition-colors">
                   <X size={16} className="text-muted-foreground" />
                 </button>
               </div>
@@ -580,7 +645,25 @@ const CMSContentEditor = ({ table, title, fields, singleRow = false }: CMSConten
                     <CMSFieldRenderer
                       field={field}
                       item={editItem}
-                      onChange={(val) => setEditItem({ ...editItem, [field.key]: val })}
+                      error={errors[field.key]}
+                      onChange={(val) => {
+                        const next = { ...editItem, [field.key]: val };
+                        // Keep slug in step with its source field while the
+                        // slug still matches what was auto-derived, so a
+                        // hand-written slug is never overwritten.
+                        fields.forEach((other) => {
+                          if (other.autoFrom !== field.key) return;
+                          const prevAuto = slugify(editItem[field.key] || '');
+                          const current = editItem[other.key] || '';
+                          if (!current || current === prevAuto) {
+                            next[other.key] = slugify(String(val ?? ''));
+                          }
+                        });
+                        setEditItem(next);
+                        if (errors[field.key]) {
+                          setErrors((e) => { const n = { ...e }; delete n[field.key]; return n; });
+                        }
+                      }}
                       uploadImage={uploadImage}
                     />
                   </div>
@@ -588,7 +671,7 @@ const CMSContentEditor = ({ table, title, fields, singleRow = false }: CMSConten
               </div>
               <div className="px-6 py-4 border-t border-border flex justify-end gap-2">
                 <button
-                  onClick={() => { setEditItem(null); setIsNew(false); }}
+                  onClick={closeEditor}
                   className="px-4 py-2 rounded-lg border border-border text-xs font-medium text-muted-foreground hover:bg-muted transition-colors"
                 >
                   Cancel

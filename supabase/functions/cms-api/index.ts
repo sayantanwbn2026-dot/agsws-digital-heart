@@ -58,10 +58,12 @@ async function verifyToken(token: string, expectedEmail: string): Promise<boolea
   }
 }
 
+// SVG is deliberately excluded: it can embed <script>, and uploads are served
+// from the project's own storage origin.
 const ALLOWED_UPLOAD_TYPES = new Set([
-  'image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml', 'application/pdf'
+  'image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp', 'application/pdf'
 ])
-const ALLOWED_UPLOAD_EXT = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'pdf'])
+const ALLOWED_UPLOAD_EXT = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf'])
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
 // Tables that don't have sort_order column

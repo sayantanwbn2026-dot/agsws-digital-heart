@@ -13,6 +13,7 @@ import CampaignThermometer from "@/components/campaign/CampaignThermometer";
 import PageHero from "@/components/layout/PageHero";
 import toast from "react-hot-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { dedupedJsonFetch } from "@/lib/request-dedupe";
 import { createStripeCheckoutRedirect } from "@/lib/stripeCheckout";
 import { IS_DEMO, withDemoFlag } from "@/lib/demo-mode";
 import { PremiumInput, PremiumTextarea } from "@/components/ui/PremiumFormElements";
@@ -64,26 +65,31 @@ const DonateEducation = () => {
 
   useEffect(() => {
     let cancelled = false;
-    (supabase.rpc("get_donations_wall" as any, { cause_filter: "education", row_limit: 4 }) as any)
-      .then(({ data }: any) => {
-        if (cancelled || !data?.length) return;
-        const fmt = (cents: number, ccy: string) =>
-          new Intl.NumberFormat("en-IN", { style: "currency", currency: ccy || "INR", maximumFractionDigits: 0 }).format((cents || 0) / 100);
-        const ago = (iso: string) => {
-          const m = Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
-          if (m < 60) return `${m} min ago`;
-          const h = Math.round(m / 60);
-          if (h < 24) return `${h} hr ago`;
-          return `${Math.round(h / 24)} d ago`;
-        };
+    // Routed through the data-api edge function rather than the
+    // get_donations_wall RPC: execute on that function was revoked from `anon`,
+    // so calling it from the browser returned 401 and this strip silently
+    // stayed empty. The Donor Wall page already reads it this way.
+    const params = new URLSearchParams({ gateway: "education", limit: "4" });
+    const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/data-api?action=donor-wall&${params}`;
+    dedupedJsonFetch<any[]>(
+      "donor-wall:education:4",
+      url,
+      { headers: { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY } },
+      { ttlMs: 12000 }
+    )
+      .then((rows) => {
+        if (cancelled || !Array.isArray(rows) || !rows.length) return;
+        const fmt = (rupees: number) =>
+          new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(rupees || 0);
         setLiveDonations(
-          data.map((d: any) => ({
-            city: d.metadata?.city || (d.donor_name || "Friend").split(" ")[0],
-            amount: fmt(d.amount_cents, d.currency),
-            time: ago(d.created_at),
+          rows.map((d: any) => ({
+            city: d.city || d.donor_first_name || d.name || "Friend",
+            amount: fmt(d.amount),
+            time: d.time || "",
           }))
         );
-      });
+      })
+      .catch((e) => console.error("[donate-education donor strip]", e));
     return () => { cancelled = true; };
   }, []);
 

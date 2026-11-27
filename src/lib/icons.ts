@@ -12,21 +12,21 @@
  * it just costs one extra request on that page rather than on every page.
  */
 import {
-  Activity, Award, BookOpen, Building2, Calendar, CheckCircle2, Clock,
+  Activity, Award, BarChart2, BarChart3, BookOpen, Building2, Calendar, CheckCircle2, Clock,
   CreditCard, Eye, FileCheck, FileText, Gift, Globe, GraduationCap, Handshake,
   Heart, HeartHandshake, Home, IdCard, Image, Library, Lightbulb, Lock, Mail,
-  MapPin, Monitor, Newspaper, Phone, Pill, Scale, Shield, ShieldCheck, Sparkles,
-  Star, Stethoscope, Target, TrendingUp, Truck, User, UserPlus, Users, Wrench,
+  MapPin, Monitor, MousePointer2, Newspaper, Phone, Pill, Scale, Shield, ShieldCheck,
+  Sparkles, Star, Stethoscope, Target, TrendingUp, Truck, User, UserPlus, Users, Wrench,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
 export const ICON_MAP: Record<string, LucideIcon> = {
-  Activity, Award, BookOpen, Building2, Calendar, CheckCircle2, Clock,
+  Activity, Award, BarChart2, BarChart3, BookOpen, Building2, Calendar, CheckCircle2, Clock,
   CreditCard, Eye, FileCheck, FileText, Gift, Globe, GraduationCap, Handshake,
   Heart, HeartHandshake, Home, IdCard, Image, Library, Lightbulb, Lock, Mail,
-  MapPin, Monitor, Newspaper, Phone, Pill, Scale, Shield, ShieldCheck, Sparkles,
-  Star, Stethoscope, Target, TrendingUp, Truck, User, UserPlus, Users, Wrench,
+  MapPin, Monitor, MousePointer2, Newspaper, Phone, Pill, Scale, Shield, ShieldCheck,
+  Sparkles, Star, Stethoscope, Target, TrendingUp, Truck, User, UserPlus, Users, Wrench,
 };
 
 /** Synchronous lookup — returns null for names outside the bundled set. */

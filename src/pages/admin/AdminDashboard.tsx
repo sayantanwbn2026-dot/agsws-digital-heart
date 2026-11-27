@@ -37,7 +37,7 @@ const heroFields: FieldConfig[] = [
 const statsFields: FieldConfig[] = [
   { key: 'label', label: 'Label', type: 'text', required: true },
   { key: 'value', label: 'Value', type: 'text', required: true },
-  { key: 'icon', label: 'Icon Name', type: 'text', placeholder: 'e.g. Heart, Users, BookOpen' },
+  { key: 'icon', label: 'Icon', type: 'icon', iconSet: ['Heart', 'Users', 'BookOpen', 'GraduationCap', 'Stethoscope', 'Activity', 'TrendingUp', 'HeartHandshake', 'Home', 'Shield'] },
 ];
 
 const initiativeFields: FieldConfig[] = [
@@ -45,7 +45,7 @@ const initiativeFields: FieldConfig[] = [
   { key: 'description', label: 'Description', type: 'textarea', required: true },
   { key: 'image', label: 'Card Image', type: 'image', resolution: '600×400px', imageFolder: 'initiatives' },
   { key: 'link', label: 'Link URL', type: 'text' },
-  { key: 'icon', label: 'Icon Name', type: 'text' },
+  { key: 'icon', label: 'Icon', type: 'icon', iconSet: ['Heart', 'BookOpen', 'Users'] },
 ];
 
 const testimonialFields: FieldConfig[] = [
@@ -111,7 +111,7 @@ const impactZoneFields: FieldConfig[] = [
   ]},
   { key: 'description', label: 'Short Description', type: 'text', placeholder: 'e.g. Weekly Health Camps' },
   { key: 'metric', label: 'Headline Metric', type: 'text', placeholder: 'e.g. 2,500+ Treated' },
-  { key: 'icon', label: 'Icon Name', type: 'text', placeholder: 'Activity, BookOpen, Users, MapPin' },
+  { key: 'icon', label: 'Icon', type: 'icon', iconSet: ['Activity', 'BookOpen', 'Users', 'MapPin', 'Heart', 'Stethoscope', 'GraduationCap'] },
   { key: 'position_x', label: 'Map X (0–100)', type: 'number', placeholder: '0–100' },
   { key: 'position_y', label: 'Map Y (0–100)', type: 'number', placeholder: '0–100' },
   { key: 'is_published', label: 'Published', type: 'boolean' },
@@ -119,7 +119,7 @@ const impactZoneFields: FieldConfig[] = [
 
 const blogFields: FieldConfig[] = [
   { key: 'title', label: 'Title', type: 'text', required: true },
-  { key: 'slug', label: 'URL Slug', type: 'text', required: true, placeholder: 'my-blog-post' },
+  { key: 'slug', label: 'URL Slug', type: 'text', required: true, autoFrom: 'title', placeholder: 'filled in from the title' },
   { key: 'excerpt', label: 'Excerpt', type: 'textarea' },
   { key: 'content', label: 'Content', type: 'textarea' },
   { key: 'image', label: 'Cover Image', type: 'image', resolution: '1200×630px', imageFolder: 'blog' },
@@ -1430,12 +1430,12 @@ const AdminDashboard = () => {
     if (activeSection === 'seo') return <SEOChecker allData={allData} />;
     if (activeSection === 'scheduler') return <ContentScheduler allData={allData} />;
     if (activeSection === 'import') return <BulkImport onRefresh={fetchAllCounts} />;
-    if (activeSection === 'how_it_works') return <SectionEditor sectionKey="how_it_works" title="How It Works" description="3-step process shown on the homepage" fields={[]} listKey="steps" listFields={[{ key: 'title', label: 'Title', type: 'text' }, { key: 'desc', label: 'Description', type: 'textarea' }, { key: 'icon', label: 'Icon (MousePointer2, CreditCard, BarChart2)', type: 'text' }]} />;
+    if (activeSection === 'how_it_works') return <SectionEditor sectionKey="how_it_works" title="How It Works" description="3-step process shown on the homepage" fields={[]} listKey="steps" listFields={[{ key: 'title', label: 'Title', type: 'text' }, { key: 'desc', label: 'Description', type: 'textarea' }, { key: 'icon', label: 'Icon', type: 'icon', iconSet: ['MousePointer2', 'CreditCard', 'BarChart2'] }]} />;
     if (activeSection === 'impact_story') return <SectionEditor sectionKey="impact_story" title="Impact Story" description="Featured case study with timeline card, hero image, and yellow stat pills" fields={[{ key: 'badge', label: 'Badge Text', type: 'text' }, { key: 'headline', label: 'Headline', type: 'text' }, { key: 'description', label: 'Story Description', type: 'textarea' }, { key: 'image', label: 'Hero Image (optional)', type: 'image', imageFolder: 'impact-story', resolution: '800×600' }, { key: 'pills', label: 'Yellow Stat Pills (e.g. ₹5,000 donated)', type: 'string-list' }, { key: 'case_ref', label: 'Case Reference', type: 'text' }, { key: 'verified_date', label: 'Verified Date', type: 'text' }]} listKey="milestones" listFields={[{ key: 'label', label: 'Label', type: 'text' }, { key: 'detail', label: 'Detail', type: 'text' }]} />;
-    if (activeSection === 'cta_banner') return <SectionEditor sectionKey="cta_banner" title="CTA Banner" description="Call-to-action section with feature cards" fields={[{ key: 'badge', label: 'Badge Text', type: 'text' }, { key: 'headline', label: 'Headline', type: 'text' }, { key: 'highlight', label: 'Highlighted Word(s)', type: 'text', placeholder: 'Part of headline to highlight in yellow' }, { key: 'subtitle', label: 'Subtitle', type: 'textarea' }]} listKey="features" listFields={[{ key: 'title', label: 'Title', type: 'text' }, { key: 'desc', label: 'Description', type: 'textarea' }, { key: 'icon', label: 'Icon (Shield, Clock, HeartHandshake)', type: 'text' }]} />;
-    if (activeSection === 'trust_band') return <SectionEditor sectionKey="trust_band" title="Trust Band" description="Trust badges (NGO registration, security, transparency)" fields={[]} listKey="items" listFields={[{ key: 'title', label: 'Title', type: 'text' }, { key: 'desc', label: 'Description', type: 'textarea' }, { key: 'icon', label: 'Icon (ShieldCheck, FileText, Lock, BarChart3)', type: 'text' }, { key: 'link', label: 'Link URL (optional)', type: 'text' }]} />;
+    if (activeSection === 'cta_banner') return <SectionEditor sectionKey="cta_banner" title="CTA Banner" description="Call-to-action section with feature cards" fields={[{ key: 'badge', label: 'Badge Text', type: 'text' }, { key: 'headline', label: 'Headline', type: 'text' }, { key: 'highlight', label: 'Highlighted Word(s)', type: 'text', placeholder: 'Part of headline to highlight in yellow' }, { key: 'subtitle', label: 'Subtitle', type: 'textarea' }]} listKey="features" listFields={[{ key: 'title', label: 'Title', type: 'text' }, { key: 'desc', label: 'Description', type: 'textarea' }, { key: 'icon', label: 'Icon', type: 'icon', iconSet: ['Shield', 'Clock', 'HeartHandshake'] }]} />;
+    if (activeSection === 'trust_band') return <SectionEditor sectionKey="trust_band" title="Trust Band" description="Trust badges (NGO registration, security, transparency)" fields={[]} listKey="items" listFields={[{ key: 'title', label: 'Title', type: 'text' }, { key: 'desc', label: 'Description', type: 'textarea' }, { key: 'icon', label: 'Icon', type: 'icon', iconSet: ['ShieldCheck', 'FileText', 'Lock', 'BarChart3'] }, { key: 'link', label: 'Link URL (optional)', type: 'text' }]} />;
     if (activeSection === 'analytics_section') return <SectionEditor sectionKey="analytics" title="Analytics Infographic" description="Chart data, donut value, sidebar stats, and monthly bars" fields={[{ key: 'section_badge', label: 'Badge Text', type: 'text' }, { key: 'section_title', label: 'Title', type: 'text' }, { key: 'section_subtitle', label: 'Subtitle', type: 'textarea' }, { key: 'donut_value', label: 'Donut % Value', type: 'number' }, { key: 'donut_label', label: 'Donut Label', type: 'text' }, { key: 'donut_desc', label: 'Donut Description', type: 'textarea' }]} listKey="chart_data" listFields={[{ key: 'month', label: 'Month (e.g. Jan)', type: 'text' }, { key: 'medical', label: 'Medical Value', type: 'number' }, { key: 'education', label: 'Education Value', type: 'number' }]} />;
-    if (activeSection === 'analytics_sidebar') return <SectionEditor sectionKey="analytics" title="Analytics — Sidebar Stats" description="The four stat cards next to the chart (uses same record as Analytics)" fields={[]} listKey="sidebar_stats" listFields={[{ key: 'label', label: 'Label', type: 'text' }, { key: 'value', label: 'Value', type: 'number' }, { key: 'icon', label: 'Icon (Heart, GraduationCap, Users, TrendingUp)', type: 'text' }, { key: 'color', label: 'Color CSS', type: 'text', placeholder: 'var(--teal)' }]} />;
+    if (activeSection === 'analytics_sidebar') return <SectionEditor sectionKey="analytics" title="Analytics — Sidebar Stats" description="The four stat cards next to the chart (uses same record as Analytics)" fields={[]} listKey="sidebar_stats" listFields={[{ key: 'label', label: 'Label', type: 'text' }, { key: 'value', label: 'Value', type: 'number' }, { key: 'icon', label: 'Icon', type: 'icon', iconSet: ['Heart', 'GraduationCap', 'Users', 'TrendingUp'] }, { key: 'color', label: 'Color CSS', type: 'text', placeholder: 'var(--teal)' }]} />;
     if (activeSection === 'register_parent') return <SectionEditor
       sectionKey="register_parent"
       title="GoldenAge Care — Registration Page"
@@ -1467,7 +1467,7 @@ const AdminDashboard = () => {
       listKey="steps"
       listFields={[
         { key: 'label', label: 'Step Label', type: 'text' },
-        { key: 'icon', label: 'Icon (User, IdCard, CreditCard, Heart, FileText)', type: 'text' },
+        { key: 'icon', label: 'Icon', type: 'icon', iconSet: ['User', 'IdCard', 'CreditCard', 'Heart', 'FileText'] },
       ]}
       extraLists={[
         { listKey: 'plans', label: 'Registration Plans', listFields: [
@@ -1485,10 +1485,10 @@ const AdminDashboard = () => {
     />;
     if (activeSection === 'scrolling_stories') return <SectionEditor sectionKey="scrolling_stories" title="Scrolling Stories Strip" description="Animated marquee pills on the homepage" fields={[]} listKey="pills" listFields={[{ key: 'name', label: 'Name', type: 'text', placeholder: 'Kalinda, 8' }, { key: 'text', label: 'Text', type: 'text', placeholder: 'got school books' }, { key: 'category', label: 'Category', type: 'text', placeholder: 'education, medical, elderly, child, hospital' }]} />;
     if (activeSection === 'about_mission') return <SectionEditor sectionKey="about_mission" title="About — Mission" description="Mission label, quote, body paragraphs, and founder block" fields={[{ key: 'mission_label', label: 'Section Label', type: 'text' }, { key: 'mission_quote', label: 'Mission Quote', type: 'textarea' }, { key: 'body_p1', label: 'Body Paragraph 1', type: 'textarea' }, { key: 'body_p2', label: 'Body Paragraph 2', type: 'textarea' }, { key: 'founder_initial', label: 'Founder Initial', type: 'text' }, { key: 'founder_name', label: 'Founder Name', type: 'text' }, { key: 'founder_role', label: 'Founder Role', type: 'text' }]} />;
-    if (activeSection === 'about_values') return <SectionEditor sectionKey="about_values" title="About — Core Values" description="Three value cards with icon, title, description" fields={[]} listKey="items" listFields={[{ key: 'icon', label: 'Icon (Heart, Target, Eye)', type: 'text' }, { key: 'title', label: 'Title', type: 'text' }, { key: 'desc', label: 'Description', type: 'textarea' }]} />;
+    if (activeSection === 'about_values') return <SectionEditor sectionKey="about_values" title="About — Core Values" description="Three value cards with icon, title, description" fields={[]} listKey="items" listFields={[{ key: 'icon', label: 'Icon', type: 'icon', iconSet: ['Heart', 'Target', 'Eye'] }, { key: 'title', label: 'Title', type: 'text' }, { key: 'desc', label: 'Description', type: 'textarea' }]} />;
     if (activeSection === 'about_counters') return <SectionEditor sectionKey="about_counters" title="About — Counter Band" description="Big numbers band on the About page" fields={[]} listKey="items" listFields={[{ key: 'value', label: 'Value (e.g. 2,400+)', type: 'text' }, { key: 'label', label: 'Label', type: 'text' }]} />;
     if (activeSection === 'about_timeline') return <SectionEditor sectionKey="about_timeline" title="About — Journey Timeline" description="Year-by-year milestones" fields={[]} listKey="items" listFields={[{ key: 'year', label: 'Year', type: 'text' }, { key: 'event', label: 'Event Description', type: 'textarea' }]} />;
-    if (activeSection === 'about_docs') return <SectionEditor sectionKey="about_docs" title="About — Legal Documents" description="Compliance & transparency document tiles" fields={[]} listKey="items" listFields={[{ key: 'icon', label: 'Icon (Building2, FileCheck, Award, Globe)', type: 'text' }, { key: 'title', label: 'Title', type: 'text' }, { key: 'detail', label: 'Detail', type: 'text' }, { key: 'sub', label: 'Sub-text', type: 'text' }]} />;
+    if (activeSection === 'about_docs') return <SectionEditor sectionKey="about_docs" title="About — Legal Documents" description="Compliance & transparency document tiles" fields={[]} listKey="items" listFields={[{ key: 'icon', label: 'Icon', type: 'icon', iconSet: ['Building2', 'FileCheck', 'Award', 'Globe'] }, { key: 'title', label: 'Title', type: 'text' }, { key: 'detail', label: 'Detail', type: 'text' }, { key: 'sub', label: 'Sub-text', type: 'text' }]} />;
     if (activeSection === 'about_cta') return <SectionEditor sectionKey="about_cta" title="About — Final CTA" description="Closing call-to-action band on the About page" fields={[{ key: 'heading', label: 'Heading', type: 'text' }, { key: 'subtitle', label: 'Subtitle', type: 'textarea' }, { key: 'primary_label', label: 'Primary Button Label', type: 'text' }, { key: 'primary_link', label: 'Primary Button Link', type: 'text' }, { key: 'secondary_label', label: 'Secondary Button Label', type: 'text' }, { key: 'secondary_link', label: 'Secondary Button Link', type: 'text' }]} />;
     if (activeSection === 'updates_page') return <SectionEditor
       sectionKey="updates_page"
@@ -1507,8 +1507,8 @@ const AdminDashboard = () => {
       listKey="email_perks"
       listFields={[{ key: 'value', label: 'Email Perk Bullet', type: 'text' }]}
     />;
-    if (activeSection === 'medical_page') return <SectionEditor sectionKey="medical_page" title="Medical Aid Page" description="Intro, benefit cards, helpline, and 'what we cover' list" fields={[{ key: 'intro', label: 'Intro Paragraph', type: 'textarea' }, { key: 'cta_label', label: 'Donate Button Label', type: 'text' }, { key: 'apply_label', label: 'Apply Section Label', type: 'text' }, { key: 'apply_heading', label: 'Apply Heading', type: 'text' }, { key: 'apply_body', label: 'Apply Body', type: 'textarea' }, { key: 'helpline_phone', label: 'Helpline Phone (e.g. +919876543210)', type: 'text' }, { key: 'covers_heading', label: '"What we cover" Heading', type: 'text' }, { key: 'covers', label: 'What We Cover (items)', type: 'string-list' }]} listKey="benefits" listFields={[{ key: 'icon', label: 'Icon (Stethoscope, Pill, Users, Heart)', type: 'text' }, { key: 'title', label: 'Title', type: 'text' }, { key: 'desc', label: 'Description', type: 'textarea' }]} />;
-    if (activeSection === 'education_page') return <SectionEditor sectionKey="education_page" title="Education Support Page" description="Intro, benefit cards, helpline, and 'what we cover' list" fields={[{ key: 'intro', label: 'Intro Paragraph', type: 'textarea' }, { key: 'cta_label', label: 'Donate Button Label', type: 'text' }, { key: 'apply_label', label: 'Apply Section Label', type: 'text' }, { key: 'apply_heading', label: 'Apply Heading', type: 'text' }, { key: 'apply_body', label: 'Apply Body', type: 'textarea' }, { key: 'helpline_phone', label: 'Helpline Phone', type: 'text' }, { key: 'covers_heading', label: '"What we cover" Heading', type: 'text' }, { key: 'covers', label: 'What We Cover (items)', type: 'string-list' }]} listKey="benefits" listFields={[{ key: 'icon', label: 'Icon (GraduationCap, Library, BookOpen, Monitor)', type: 'text' }, { key: 'title', label: 'Title', type: 'text' }, { key: 'desc', label: 'Description', type: 'textarea' }]} />;
+    if (activeSection === 'medical_page') return <SectionEditor sectionKey="medical_page" title="Medical Aid Page" description="Intro, benefit cards, helpline, and 'what we cover' list" fields={[{ key: 'intro', label: 'Intro Paragraph', type: 'textarea' }, { key: 'cta_label', label: 'Donate Button Label', type: 'text' }, { key: 'apply_label', label: 'Apply Section Label', type: 'text' }, { key: 'apply_heading', label: 'Apply Heading', type: 'text' }, { key: 'apply_body', label: 'Apply Body', type: 'textarea' }, { key: 'helpline_phone', label: 'Helpline Phone (e.g. +919876543210)', type: 'text' }, { key: 'covers_heading', label: '"What we cover" Heading', type: 'text' }, { key: 'covers', label: 'What We Cover (items)', type: 'string-list' }]} listKey="benefits" listFields={[{ key: 'icon', label: 'Icon', type: 'icon', iconSet: ['Stethoscope', 'Pill', 'Users', 'Heart'] }, { key: 'title', label: 'Title', type: 'text' }, { key: 'desc', label: 'Description', type: 'textarea' }]} />;
+    if (activeSection === 'education_page') return <SectionEditor sectionKey="education_page" title="Education Support Page" description="Intro, benefit cards, helpline, and 'what we cover' list" fields={[{ key: 'intro', label: 'Intro Paragraph', type: 'textarea' }, { key: 'cta_label', label: 'Donate Button Label', type: 'text' }, { key: 'apply_label', label: 'Apply Section Label', type: 'text' }, { key: 'apply_heading', label: 'Apply Heading', type: 'text' }, { key: 'apply_body', label: 'Apply Body', type: 'textarea' }, { key: 'helpline_phone', label: 'Helpline Phone', type: 'text' }, { key: 'covers_heading', label: '"What we cover" Heading', type: 'text' }, { key: 'covers', label: 'What We Cover (items)', type: 'string-list' }]} listKey="benefits" listFields={[{ key: 'icon', label: 'Icon', type: 'icon', iconSet: ['GraduationCap', 'Library', 'BookOpen', 'Monitor'] }, { key: 'title', label: 'Title', type: 'text' }, { key: 'desc', label: 'Description', type: 'textarea' }]} />;
     if (activeSection === 'donor_wall') return <SectionEditor
       sectionKey="donor_wall"
       title="Donor Wall Page"
@@ -1520,7 +1520,7 @@ const AdminDashboard = () => {
       ]}
       listKey="summary_stats"
       listFields={[
-        { key: 'icon', label: 'Icon (Users, TrendingUp, Heart)', type: 'text' },
+        { key: 'icon', label: 'Icon', type: 'icon', iconSet: ['Users', 'TrendingUp', 'Heart'] },
         { key: 'label', label: 'Label', type: 'text' },
         { key: 'value', label: 'Value', type: 'text' },
         { key: 'color', label: 'Accent Color (var(--teal), var(--yellow), var(--purple))', type: 'text' },
@@ -1608,7 +1608,7 @@ const AdminDashboard = () => {
       ]}
       listKey="volunteer_roles"
       listFields={[
-        { key: 'icon', label: 'Icon (Heart, BookOpen, Users, Wrench)', type: 'text' },
+        { key: 'icon', label: 'Icon', type: 'icon', iconSet: ['Heart', 'BookOpen', 'Users', 'Wrench'] },
         { key: 'title', label: 'Title', type: 'text' },
         { key: 'desc', label: 'Description', type: 'textarea' },
         { key: 'color', label: 'Accent Color (var(--teal), var(--purple), var(--teal-dark), var(--beige))', type: 'text' },

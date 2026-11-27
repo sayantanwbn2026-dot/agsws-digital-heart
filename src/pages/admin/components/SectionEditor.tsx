@@ -3,13 +3,16 @@ import { Save, Loader2, Plus, Trash2, GripVertical, Upload, X, Image as ImageIco
 import { useCMSApi } from '@/hooks/useCMSApi';
 import { notifyCMSContentUpdated } from '@/lib/cms-sync';
 import { dedupedJsonFetch, invalidateDedupe } from '@/lib/request-dedupe';
+import CMSIconPicker from './CMSIconPicker';
 import toast from 'react-hot-toast';
 
 interface FieldDef {
   key: string;
   label: string;
-  type: 'text' | 'textarea' | 'number' | 'image' | 'string-list';
+  type: 'text' | 'textarea' | 'number' | 'image' | 'string-list' | 'icon';
   placeholder?: string;
+  /** For icon fields — the names the consuming component can actually render. */
+  iconSet?: string[];
   /** For image fields — folder in cms-uploads bucket */
   imageFolder?: string;
   /** For image fields — recommended resolution hint */
@@ -223,6 +226,9 @@ const SectionEditor = ({ sectionKey, title, description, fields, listKey, listFi
 
   const renderField = (field: FieldDef, value: any, onChange: (v: any) => void, listIndex?: number) => {
     if (field.type === 'image') return <ImageField field={field} value={value || ''} listIndex={listIndex} />;
+    if (field.type === 'icon') return (
+      <CMSIconPicker value={value || ''} onChange={onChange} allowed={field.iconSet} />
+    );
     if (field.type === 'string-list') return <PillsEditor value={value || []} onChange={onChange} />;
     if (field.type === 'textarea') return (
       <textarea value={value || ''} onChange={(e) => onChange(e.target.value)} placeholder={field.placeholder}

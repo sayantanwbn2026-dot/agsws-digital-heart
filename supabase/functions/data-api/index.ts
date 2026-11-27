@@ -129,6 +129,10 @@ Deno.serve(async (req) => {
         .select('id, donor_name, cause, amount_cents, currency, created_at, metadata')
         .eq('status', 'succeeded')
         .eq('show_on_wall', true)
+        // Monthly donations insert one row per charge, all linked back to the
+        // first via parent_donation_id. Without this the wall would list the
+        // same supporter again every month.
+        .is('parent_donation_id', null)
         .order('created_at', { ascending: false })
         .limit(limit)
       if (gateway && gateway.toLowerCase() !== 'all') {

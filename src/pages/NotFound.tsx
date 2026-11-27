@@ -39,7 +39,7 @@ const NotFound = () => {
       </svg>
       <div className="relative text-center px-6 z-10 max-w-lg">
         <span className="text-[96px] font-extrabold text-primary-foreground/[0.08] leading-none block mb-[-40px]">404</span>
-        <h2 className="text-3xl font-bold text-primary-foreground mb-3">Lost? Let's find you.</h2>
+        <h1 className="text-3xl font-bold text-primary-foreground mb-3">Lost? Let&rsquo;s find you.</h1>
         <p className="text-base text-primary-foreground/70 max-w-sm mx-auto mb-8">
           Even when paths go missing, our mission stays clear.
         </p>
