@@ -985,9 +985,14 @@ body::before {
 .cms-shell .border-dashed { border-color: var(--cms-border-strong) !important; }
 .cms-shell .border-dashed:hover { border-color: var(--cms-text-dim) !important; }
 
-/* Hide scrollbars but keep scrolling */
-.scrollbar-none::-webkit-scrollbar { display: none; }
-.scrollbar-none { scrollbar-width: none; -ms-overflow-style: none; }
+/* Hide scrollbars but keep scrolling.
+   `.no-scrollbar` is an alias: the filter rows on Events and Gallery were
+   written against that name, which had never been defined, so they showed the
+   6px teal scrollbar under the chips on touch devices. */
+.scrollbar-none::-webkit-scrollbar,
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.scrollbar-none,
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
 
 /* =========================================
    PART 16 — CMS FORM-CONTROL OVERRIDES

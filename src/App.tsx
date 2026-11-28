@@ -5,7 +5,6 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { DonateOverlayProvider } from "@/contexts/DonateOverlayContext";
 import { useLenis } from "@/hooks/useLenis";
-import LiveTicker from "./components/layout/LiveTicker";
 import Navbar from "./components/layout/Navbar";
 import Footer from "./components/layout/Footer";
 import StickyDonationRibbon from "./components/layout/StickyDonationRibbon";
@@ -236,7 +235,6 @@ const AppLayout = () => {
       {!isAdmin && <PreviewBar />}
       {!isAdmin && <DonateChoiceOverlay />}
       {!isAdmin && <CommandPalette />}
-      {!isAdmin && <LiveTicker />}
       {!isAdmin && <Navbar />}
       <AnimatedRoutes />
       {!isAdmin && <Footer />}

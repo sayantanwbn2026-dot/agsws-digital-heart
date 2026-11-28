@@ -22,7 +22,12 @@ const ImagePlaceholder = ({ category, className = "", label }: ImagePlaceholderP
   const { gradient, Icon, defaultLabel } = config[category];
 
   return (
-    <div className={`relative overflow-hidden bg-gradient-to-br ${gradient} ${className}`}
+    // `aspect-[4/3]` is a floor, not a constraint: every child here is
+    // absolutely positioned, so without it the wrapper has no intrinsic height
+    // and collapses to nothing wherever a caller passes a width but no height
+    // (the gallery grid did exactly that, rendering 17 invisible tiles).
+    // Callers that set a height — h-full, inset-0, explicit px — still win.
+    <div className={`relative overflow-hidden aspect-[4/3] bg-gradient-to-br ${gradient} ${className}`}
       style={{ animation: 'imagePlaceholderPulse 3s ease-in-out infinite' }}
     >
       {/* Radial vignette */}

@@ -251,17 +251,17 @@ const Events = () => {
     <main id="main-content">
       <PageHero title="Events & Campaigns" label="Community" subtitle="Medical camps, school programmes, and community drives — happening near you in Kolkata." size="md" bgVariant="teal" />
       <div className="bg-white border-b border-[var(--border-color)]">
-        <div className="max-w-[var(--container)] mx-auto px-[var(--container-px)] py-5 flex flex-wrap justify-center gap-8">
+        <div className="max-w-[var(--container)] mx-auto px-[var(--container-px)] py-5 grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:justify-center sm:gap-8">
           {[
             { icon: Calendar, value: upcoming.length.toString(), label: "Upcoming" },
             { icon: Users, value: "2,400+", label: "Attendees" },
             { icon: Sparkles, value: past.length.toString(), label: "Completed" },
           ].map(({ icon: Icon, value, label }) => (
-            <div key={label} className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-[var(--teal-light)] flex items-center justify-center"><Icon size={16} className="text-[var(--teal)]" /></div>
+            <div key={label} className="flex flex-col items-center gap-1.5 text-center sm:flex-row sm:gap-3 sm:text-left">
+              <div className="w-9 h-9 rounded-xl bg-[var(--teal-light)] flex items-center justify-center flex-shrink-0"><Icon size={16} className="text-[var(--teal)]" /></div>
               <div>
                 <p className="text-[16px] font-[800] text-[var(--dark)] leading-none">{value}</p>
-                <p className="text-[11px] text-[var(--light)] font-[500]">{label}</p>
+                <p className="text-[11px] text-[var(--light)] font-[500] mt-0.5 sm:mt-0">{label}</p>
               </div>
             </div>
           ))}
