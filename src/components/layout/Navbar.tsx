@@ -4,6 +4,7 @@ import { motion, AnimatePresence, useScroll, useTransform } from "framer-motion"
 import { ChevronDown, Search, Heart, BookOpen, Handshake, Award } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useDonateOverlay } from "@/contexts/DonateOverlayContext";
+import { useCMSData } from "@/hooks/useCMSData";
 import { openCommandPalette } from "@/components/ui/CommandPalette";
 import Magnetic from "@/components/ui/Magnetic";
 import { prefetchRoute } from "@/lib/route-prefetch";
@@ -18,16 +19,19 @@ const Navbar = () => {
     setIsMac(/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent));
   }, []);
 
-  const [msgIndex, setMsgIndex] = useState(0);
-  const messages = [
-    "Active Campaign: Provide Emergency Medical Kits",
-    "Support a Child's Education for a Year",
-    "Join our Volunteer Network Today"
-  ];
-  useEffect(() => {
-    const int = setInterval(() => setMsgIndex((i) => (i + 1) % messages.length), 4000);
-    return () => clearInterval(int);
-  }, []);
+  // Announcement copy comes from Site Settings in the CMS. It used to be a
+  // hardcoded three-message rotation that ignored `announcement_text` and
+  // `announcement_active` entirely, so the admin's "Show Announcement" toggle
+  // did nothing and the bar could not be edited.
+  const { data: siteSettings } = useCMSData<{
+    announcement_text?: string;
+    announcement_active?: boolean;
+  }>('cms_site_settings', { announcement_text: '', announcement_active: false });
+
+  const announcement = (siteSettings.announcement_text || '').trim();
+  const showAnnouncement = Boolean(siteSettings.announcement_active && announcement);
+  /** Height of the announcement bar, or 0 when it isn't shown. */
+  const barOffset = showAnnouncement ? "36px" : "0px";
 
   const location = useLocation();
   const isHome = location.pathname === "/";
@@ -87,25 +91,21 @@ const Navbar = () => {
 
   return (
     <>
-      {/* Announcement Bar */}
+      {/* Announcement Bar — only when Site Settings has copy and it's switched on */}
+      {showAnnouncement && (
       <div className="h-[36px] bg-[var(--teal-dark)] text-white flex items-center justify-center sm:justify-between px-3 sm:px-4 fixed top-0 w-full z-[60]">
         <div className="flex items-center gap-2 overflow-hidden whitespace-nowrap min-w-0">
           <span className="w-2 h-2 rounded-full bg-[#4ade80] animate-pulse flex-shrink-0" />
-          <span className="text-[11px] sm:text-[12px] font-normal truncate">
-            <AnimatePresence mode="wait">
-              <motion.span key={msgIndex} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }} transition={{ duration: 0.3 }} className="inline-block">
-                {messages[msgIndex]}
-              </motion.span>
-            </AnimatePresence>
-          </span>
+          <span className="text-[11px] sm:text-[12px] font-normal truncate">{announcement}</span>
         </div>
         <Link to="/register-parent" className="hidden md:inline-block text-[var(--yellow)] text-[11px] font-semibold hover:underline tracking-wide flex-shrink-0 ml-3">GoldenAge Care →</Link>
       </div>
+      )}
 
       <motion.nav
         className="fixed left-0 right-0 z-50 transition-[background-color,box-shadow,backdrop-filter] duration-300 ease-in-out"
         style={{
-          top: "36px",
+          top: barOffset,
           backgroundColor: isHome ? headerBg : "rgba(255,255,255,0.96)",
           boxShadow: isHome ? headerShadow : "0 1px 20px rgba(0,0,0,0.07)",
           backdropFilter: isHome ? headerBlur : "blur(12px)",
@@ -268,8 +268,8 @@ const Navbar = () => {
       <AnimatePresence>
         {mobileOpen && (
           <>
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} className="fixed inset-0 bg-[rgba(0,0,0,0.45)] z-[9997]" onClick={() => setMobileOpen(false)} style={{ top: "36px" }} />
-            <motion.div initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }} transition={{ type: "spring", damping: 32, stiffness: 280 }} className="fixed inset-y-0 right-0 w-[100vw] bg-white z-[9998] flex flex-col overflow-y-auto overscroll-contain" style={{ top: "36px" }}>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} className="fixed inset-0 bg-[rgba(0,0,0,0.45)] z-[9997]" onClick={() => setMobileOpen(false)} style={{ top: barOffset }} />
+            <motion.div initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }} transition={{ type: "spring", damping: 32, stiffness: 280 }} className="fixed inset-y-0 right-0 w-[100vw] bg-white z-[9998] flex flex-col overflow-y-auto overscroll-contain" style={{ top: barOffset }}>
               <div className="flex flex-col px-5 pt-6 pb-10">
                 {/* Search shortcut — opens the same palette as ⌘K on desktop */}
                 <motion.button

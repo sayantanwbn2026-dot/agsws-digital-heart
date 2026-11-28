@@ -7,7 +7,6 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { CheckCircle, Shield, Gift, Loader2 } from "lucide-react";
-import { recentDonations } from "@/data/recentDonations";
 import ImpactVisualiser from "@/components/donation/ImpactVisualiser";
 import CampaignThermometer from "@/components/campaign/CampaignThermometer";
 import PageHero from "@/components/layout/PageHero";
@@ -318,13 +317,16 @@ const DonateEducation = () => {
               ))}
             </div>
 
+            {/* Hidden entirely until there are real donations, rather than
+                showing an empty card. */}
+            {liveDonations.length > 0 && (
             <div className="bg-[var(--white)] border border-[var(--border-color)] rounded-[var(--radius-2xl)] p-[28px] shadow-[var(--shadow-card)]">
               <h4 className="font-semibold text-[var(--dark)] mb-5 text-[15px]">Recent Support</h4>
               <div className="space-y-4">
-                {(liveDonations.length
-                  ? liveDonations
-                  : recentDonations.filter(d => d.gateway === "Education").slice(0, 4)
-                ).map((d, i) => (
+                {/* Real donations only. This used to fall back to a hardcoded
+                    list of invented donors, which presented made-up activity
+                    to prospective donors as if it were real. */}
+                {liveDonations.map((d, i) => (
                   <div key={i} className="flex items-center gap-3">
                     <div className="w-9 h-9 rounded-full bg-[var(--purple-light)] flex items-center justify-center text-[var(--purple)] font-bold text-sm">{d.city[0]}</div>
                     <div className="flex-1">
@@ -335,6 +337,7 @@ const DonateEducation = () => {
                 ))}
               </div>
             </div>
+            )}
           </div>
         </div>
       </section>
