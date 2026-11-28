@@ -1,5 +1,5 @@
 import { useSEO } from "@/hooks/useSEO";
-import { motion, useScroll, useTransform, useInView } from "framer-motion";
+import { motion, useScroll, useTransform } from "framer-motion";
 import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import ImagePlaceholder from "@/components/ui/ImagePlaceholder";
@@ -115,7 +115,7 @@ const ImpactReport = () => {
       {/* S1: Numbers */}
       <ParallaxSection id="impact-s1" className="bg-[hsl(187,68%,5%)]">
         <div className="max-w-[1100px] mx-auto px-5 sm:px-6 py-16 sm:py-24 relative z-10 w-full">
-          <motion.p initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} className="text-center text-[10px] font-semibold uppercase tracking-[0.2em] text-[hsl(var(--accent))] mb-16">
+          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center text-[10px] font-semibold uppercase tracking-[0.2em] text-[hsl(var(--accent))] mb-16">
             {cms.numbers_label}
           </motion.p>
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-8 sm:gap-12 lg:gap-16">
@@ -135,10 +135,10 @@ const ImpactReport = () => {
         </div>
         <div className="max-w-[1200px] mx-auto px-6 py-24 relative z-10 w-full">
           <div className="max-w-lg">
-            <motion.span initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} className="inline-block bg-[hsl(var(--accent))]/15 text-[hsl(var(--accent))] text-[10px] font-bold px-4 py-1.5 rounded-full uppercase tracking-[0.15em] mb-6">
+            <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="inline-block bg-[hsl(var(--accent))]/15 text-[hsl(var(--accent))] text-[10px] font-bold px-4 py-1.5 rounded-full uppercase tracking-[0.15em] mb-6">
               {cms.medical_label}
             </motion.span>
-            <motion.h2 initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="text-4xl md:text-5xl font-bold text-white mb-10 leading-tight">
+            <motion.h2 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-4xl md:text-5xl font-bold text-white mb-10 leading-tight">
               {cms.medical_heading}
             </motion.h2>
             <div className="space-y-0">
@@ -146,8 +146,7 @@ const ImpactReport = () => {
                 <motion.div
                   key={row.desc || i}
                   initial={{ opacity: 0, x: -20 }}
-                  whileInView={{ opacity: 1, x: 0 }}
-                  viewport={{ once: true }}
+                  animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: i * 0.1 }}
                   className="flex items-center gap-5 py-5 border-b border-white/[0.08]"
                 >
@@ -170,10 +169,10 @@ const ImpactReport = () => {
         </div>
         <div className="max-w-[1200px] mx-auto px-6 py-24 relative z-10 flex justify-end w-full">
           <div className="max-w-lg">
-            <motion.span initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} className="inline-block bg-[hsl(var(--accent))]/15 text-[hsl(var(--accent))] text-[10px] font-bold px-4 py-1.5 rounded-full uppercase tracking-[0.15em] mb-6">
+            <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="inline-block bg-[hsl(var(--accent))]/15 text-[hsl(var(--accent))] text-[10px] font-bold px-4 py-1.5 rounded-full uppercase tracking-[0.15em] mb-6">
               {cms.education_label}
             </motion.span>
-            <motion.h2 initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="text-4xl md:text-5xl font-bold text-white mb-10 leading-tight">
+            <motion.h2 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-4xl md:text-5xl font-bold text-white mb-10 leading-tight">
               {cms.education_heading}
             </motion.h2>
             <div className="space-y-0">
@@ -181,8 +180,7 @@ const ImpactReport = () => {
                 <motion.div
                   key={row.desc || i}
                   initial={{ opacity: 0, x: 20 }}
-                  whileInView={{ opacity: 1, x: 0 }}
-                  viewport={{ once: true }}
+                  animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: i * 0.1 }}
                   className="flex items-center gap-5 py-5 border-b border-white/[0.08]"
                 >
@@ -201,7 +199,7 @@ const ImpactReport = () => {
       {/* S4: Geographic Reach */}
       <ParallaxSection id="impact-s4" className="bg-[hsl(187,68%,5%)]">
         <div className="max-w-[900px] mx-auto px-6 py-24 text-center relative z-10 w-full">
-          <motion.span initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} className="inline-block text-[10px] font-semibold uppercase tracking-[0.2em] text-[hsl(var(--accent))] mb-6">
+          <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="inline-block text-[10px] font-semibold uppercase tracking-[0.2em] text-[hsl(var(--accent))] mb-6">
             {cms.reach_label}
           </motion.span>
           {/* Fluid rather than a fixed 300px box: on a 320px phone the fixed
@@ -220,8 +218,7 @@ const ImpactReport = () => {
               <motion.div
                 key={dot.city}
                 initial={{ opacity: 0, scale: 0 }}
-                whileInView={{ opacity: 1, scale: 1 }}
-                viewport={{ once: true }}
+                animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: 0.2 }}
                 className="absolute group"
                 style={{ left: `${dot.x}%`, top: `${dot.y}%` }}
@@ -231,7 +228,7 @@ const ImpactReport = () => {
               </motion.div>
             ))}
           </div>
-          <motion.h2 initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="text-3xl md:text-4xl font-bold text-white mb-4">
+          <motion.h2 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-3xl md:text-4xl font-bold text-white mb-4">
             {cms.reach_heading}
           </motion.h2>
           <p className="text-white/40 text-base max-w-lg mx-auto">{cms.reach_subtitle}</p>
@@ -241,10 +238,10 @@ const ImpactReport = () => {
       {/* S5: Story */}
       <ParallaxSection id="impact-s5" className="bg-[hsl(187,68%,3%)]">
         <div className="max-w-[1100px] mx-auto px-6 py-24 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center relative z-10 w-full">
-          <motion.div initial={{ opacity: 0, scale: 0.95 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} className="rounded-2xl overflow-hidden">
+          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="rounded-2xl overflow-hidden">
             <ImagePlaceholder category="elderly" className="w-full h-[400px]" />
           </motion.div>
-          <motion.div initial={{ opacity: 0, x: 30 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }}>
+          <motion.div initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }}>
             <Quote size={32} className="text-[hsl(var(--accent))]/30 mb-4" />
             <p className="text-2xl md:text-3xl font-light italic text-white/85 leading-relaxed mb-8">
               {cms.story_quote}
@@ -266,10 +263,10 @@ const ImpactReport = () => {
       {/* S6: Finances */}
       <ParallaxSection id="impact-s6" className="bg-[hsl(var(--card))]">
         <div className="max-w-[900px] mx-auto px-6 py-24 text-center relative z-10 w-full">
-          <motion.span initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} className="inline-block text-[10px] font-semibold uppercase tracking-[0.2em] text-[hsl(var(--primary))] mb-4">
+          <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="inline-block text-[10px] font-semibold uppercase tracking-[0.2em] text-[hsl(var(--primary))] mb-4">
             {cms.finances_label}
           </motion.span>
-          <motion.h2 initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="text-3xl font-bold text-[hsl(var(--foreground))] mb-12">{cms.finances_heading}</motion.h2>
+          <motion.h2 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-3xl font-bold text-[hsl(var(--foreground))] mb-12">{cms.finances_heading}</motion.h2>
           <DonutChart />
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-12">
             {[
@@ -295,10 +292,10 @@ const ImpactReport = () => {
       {/* S7: CTA */}
       <ParallaxSection id="impact-s7" className="bg-gradient-to-br from-[hsl(187,70%,25%)] via-[hsl(187,68%,18%)] to-[hsl(187,68%,10%)]">
         <div className="max-w-[700px] mx-auto px-6 py-24 text-center relative z-10 w-full">
-          <motion.h2 initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="text-4xl md:text-5xl font-bold text-white mb-6">
+          <motion.h2 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-4xl md:text-5xl font-bold text-white mb-6">
             {cms.cta_heading_left} <span className="text-[hsl(var(--accent))]">{cms.cta_heading_right}</span>
           </motion.h2>
-          <motion.p initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} transition={{ delay: 0.2 }} className="text-base text-white/60 mb-10 max-w-lg mx-auto">
+          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }} className="text-base text-white/60 mb-10 max-w-lg mx-auto">
             {cms.cta_subtitle}
           </motion.p>
           <motion.button
@@ -331,7 +328,9 @@ const ImpactReport = () => {
 
 const DonutChart = () => {
   const ref = useRef(null);
-  const inView = useInView(ref, { once: true, margin: "-60px" });
+  // Entrance animations play on mount: gating them on scroll position left
+  // content genuinely invisible whenever the observer never fired.
+  const inView = true;
   const segments = [
     { pct: 78, color: "hsl(187, 70%, 39%)", offset: 0 },
     { pct: 12, color: "hsl(242, 29%, 50%)", offset: 78 },

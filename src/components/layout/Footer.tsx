@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Facebook, Twitter, Instagram, Linkedin, Youtube, Heart, ArrowUpRight, Mail, Phone, MapPin } from "lucide-react";
-import { motion, useInView } from "framer-motion";
+import { motion } from "framer-motion";
 import { useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import toast from "react-hot-toast";
@@ -75,7 +75,9 @@ const FooterLink = ({ to, children }: { to: string; children: React.ReactNode })
 
 const Footer = () => {
   const ref = useRef(null);
-  const inView = useInView(ref, { once: true, margin: "-100px" });
+  // Entrance animations play on mount: gating them on scroll position left
+  // content genuinely invisible whenever the observer never fired.
+  const inView = true;
   const [email, setEmail] = useState("");
   const [submitting, setSubmitting] = useState(false);
 

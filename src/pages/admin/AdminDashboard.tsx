@@ -434,7 +434,7 @@ const ApplicationsManager = ({ items, onRefresh }: { items: any[]; onRefresh: ()
         <div className="px-6 py-4 border-b border-border">
           <h3 className="text-sm font-bold text-foreground">Applications ({filtered.length})</h3>
         </div>
-        <div className="divide-y divide-border max-h-[500px] overflow-y-auto">
+        <div className="divide-y divide-border max-h-[500px] overflow-y-auto overscroll-contain">
           {filtered.map(app => (
             <div key={app.id} className="px-6 py-4">
               <div className="flex items-center gap-4 cursor-pointer" onClick={() => setExpandedId(expandedId === app.id ? null : app.id)}>
@@ -568,7 +568,7 @@ const NewsletterManager = ({ items }: { items: any[] }) => {
         <div className="px-6 py-4 border-b border-border">
           <h3 className="text-sm font-bold text-foreground">All Subscribers ({items.length})</h3>
         </div>
-        <div className="max-h-[400px] overflow-y-auto divide-y divide-border">
+        <div className="max-h-[400px] overflow-y-auto overscroll-contain divide-y divide-border">
           {items.map(sub => (
             <div key={sub.id} className="px-6 py-3 flex items-center gap-4">
               <div className={`w-2 h-2 rounded-full shrink-0 ${sub.is_active ? 'bg-emerald-500' : 'bg-red-400'}`} />
@@ -776,7 +776,7 @@ const SEOChecker = ({ allData }: { allData: Record<string, any[]> }) => {
         <div className="px-6 py-4 border-b border-border">
           <h3 className="text-sm font-bold text-foreground">SEO Audit Results</h3>
         </div>
-        <div className="divide-y divide-border max-h-[500px] overflow-y-auto">
+        <div className="divide-y divide-border max-h-[500px] overflow-y-auto overscroll-contain">
           {issues.map((issue, i) => (
             <div key={i} className="px-6 py-3 flex items-start gap-3">
               {issue.severity === 'error' ? (
@@ -1693,7 +1693,7 @@ const AdminDashboard = () => {
           </div>
         )}
 
-        <nav className="flex-1 min-h-0 py-2 overflow-y-auto px-2">
+        <nav className="flex-1 min-h-0 py-2 overflow-y-auto overscroll-contain px-2">
           {(() => {
             // Render grouped (Linear/Notion style). When the user is searching
             // we collapse to a flat list to keep matches scannable.

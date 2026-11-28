@@ -1,4 +1,4 @@
-import { motion, useInView } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { useRef } from 'react'
 import { FadeInUp } from './FadeInUp'
 
@@ -12,7 +12,9 @@ interface Props {
 
 export function SectionHeader({ label, title, subtitle, className = '', align = 'center' }: Props) {
   const ref = useRef(null)
-  const isInView = useInView(ref, { once: true, margin: '-60px 0px' })
+  // Entrance animations play on mount: gating them on scroll position left
+  // content genuinely invisible whenever the observer never fired.
+  const isInView = true
 
   const alignClass = align === 'center' ? 'text-center mx-auto' : 'text-left'
 

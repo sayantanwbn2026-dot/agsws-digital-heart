@@ -75,7 +75,7 @@ const AutoTOC = ({ items: itemsProp, selector = "section[id], h2[id], h3[id]" }:
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: 24 }}
             transition={{ duration: 0.18 }}
-            className="fixed bottom-40 right-4 lg:right-6 z-[9989] w-[260px] max-h-[60vh] overflow-y-auto rounded-2xl border border-border bg-card/95 backdrop-blur-xl shadow-2xl p-3"
+            className="fixed bottom-40 right-4 lg:right-6 z-[9989] w-[260px] max-h-[60vh] overflow-y-auto overscroll-contain rounded-2xl border border-border bg-card/95 backdrop-blur-xl shadow-2xl p-3"
           >
             <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground px-3 pt-2 pb-1.5">On this page</p>
             <ul className="space-y-0.5">

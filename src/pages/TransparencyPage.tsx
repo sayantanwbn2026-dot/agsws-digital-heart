@@ -3,7 +3,7 @@ import FadeInUp from "@/components/ui/FadeInUp";
 import PageHero from "@/components/layout/PageHero";
 import { Link } from "react-router-dom";
 import { FileCheck, Award, Globe, Shield, ArrowRight, Download, ArrowUpRight } from "lucide-react";
-import { motion, useInView } from "framer-motion";
+import { motion } from "framer-motion";
 import { useRef } from "react";
 import { useCMSSection } from "@/hooks/useCMSSection";
 
@@ -84,7 +84,9 @@ const totalSurplus = quarters.reduce((s, q) => s + q.surplus, 0);
 
 const AllocationDonut = () => {
   const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: true, margin: "-80px" });
+  // Entrance animations play on mount: gating them on scroll position left
+  // content genuinely invisible whenever the observer never fired.
+  const inView = true;
   const C = 2 * Math.PI * 70; // circumference for r=70
   let offset = 0;
 

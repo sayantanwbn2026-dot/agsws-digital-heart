@@ -1,6 +1,5 @@
 import { motion, useScroll, useTransform } from "framer-motion";
 import { useRef } from "react";
-import { useInView } from "react-intersection-observer";
 import CountUp from "react-countup";
 import { TrendingUp, Heart, GraduationCap, Users, Activity } from "lucide-react";
 import FadeInUp from "@/components/ui/FadeInUp";
@@ -43,14 +42,17 @@ const MiniDonut = ({ value, max, color, size = 56 }: { value: number; max: numbe
   return (
     <svg width={size} height={size} className="transform -rotate-90">
       <circle cx={size / 2} cy={size / 2} r={r} stroke="var(--border-color)" strokeWidth="5" fill="none" />
-      <motion.circle cx={size / 2} cy={size / 2} r={r} stroke={color} strokeWidth="5" fill="none" strokeLinecap="round" strokeDasharray={circ} initial={{ strokeDashoffset: circ }} whileInView={{ strokeDashoffset: offset }} viewport={{ once: true }} transition={{ duration: 1.2, ease: "easeOut" }} />
+      <motion.circle cx={size / 2} cy={size / 2} r={r} stroke={color} strokeWidth="5" fill="none" strokeLinecap="round" strokeDasharray={circ} initial={{ strokeDashoffset: circ }} animate={{ strokeDashoffset: offset }} transition={{ duration: 1.2, ease: "easeOut" }} />
     </svg>
   );
 };
 
 const AnalyticsInfographic = () => {
   const sectionRef = useRef(null);
-  const { ref: inViewRef, inView } = useInView({ triggerOnce: true, threshold: 0.2 });
+  const inViewRef = useRef<HTMLDivElement>(null);
+  // Entrance animations play on mount: gating them on scroll position left
+  // content genuinely invisible whenever the observer never fired.
+  const inView = true;
   const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start end", "end start"] });
   const bgY = useTransform(scrollYProgress, [0, 1], [-15, 15]);
   const { data } = useCMSSection<typeof defaultData>('analytics', defaultData);

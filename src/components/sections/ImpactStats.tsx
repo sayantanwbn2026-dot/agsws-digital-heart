@@ -1,12 +1,14 @@
 import CountUp from "react-countup";
-import { useInView } from "react-intersection-observer";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { stats as staticStats } from "@/data/stats";
 import { useRef, useState, useEffect } from "react";
 import { useCMSList } from "@/hooks/useCMSList";
 
 const ImpactStats = () => {
-  const { ref: inViewRef, inView } = useInView({ triggerOnce: true, threshold: 0.3 });
+  const inViewRef = useRef<HTMLDivElement>(null);
+  // Entrance animations play on mount: gating them on scroll position left
+  // content genuinely invisible whenever the observer never fired.
+  const inView = true;
   const sectionRef = useRef(null);
   const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start end", "end start"] });
   const bgY = useTransform(scrollYProgress, [0, 1], [-20, 20]);

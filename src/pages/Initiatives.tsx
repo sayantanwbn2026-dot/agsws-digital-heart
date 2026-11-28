@@ -67,7 +67,7 @@ const Initiatives = () => {
       <section className="bg-[var(--bg)] py-16 lg:py-24">
         <div className="max-w-[var(--container)] mx-auto px-[var(--container-px)] space-y-8">
           {initiatives.map((item: any, i: number) => (
-            <motion.div key={item.title} initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-60px" }} transition={{ duration: 0.6, delay: i * 0.1 }}>
+            <motion.div key={item.title} initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: i * 0.1 }}>
               <div className="group relative bg-white rounded-[14px] border border-[var(--border-color)] shadow-[var(--shadow-card)] overflow-hidden hover:shadow-[var(--shadow-lg)] transition-shadow duration-400">
                 <div className={`h-1 bg-gradient-to-r ${item.gradient}`} />
                 <div className="p-8 lg:p-10">
@@ -112,7 +112,7 @@ const Initiatives = () => {
       </section>
       <section className="bg-gradient-to-br from-[#0D1B1C] via-[var(--teal-dark)] to-[#0F1F20] py-20">
         <div className="max-w-[600px] mx-auto px-6 text-center">
-          <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
             <Sparkles size={28} className="text-[var(--yellow)] mx-auto mb-4" />
             <h2 className="text-[28px] lg:text-[36px] font-[800] text-white tracking-[-0.02em] mb-4">Ready to Make a Difference?</h2>
             <p className="text-[15px] text-white/70 leading-relaxed mb-8">Every rupee counts. Choose a cause that speaks to you and create lasting impact.</p>

@@ -1,11 +1,12 @@
 import { useParams, Link } from "react-router-dom";
 import { useSEO } from "@/hooks/useSEO";
 import { stories } from "@/data/stories";
+import { useCMSList } from "@/hooks/useCMSList";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { Twitter, MessageCircle, Linkedin, Copy, ArrowLeft, Heart, Clock, User, TrendingUp, BookOpen } from "lucide-react";
 import ShareSheet from "@/components/ui/ShareSheet";
 import FadeInUp from "@/components/ui/FadeInUp";
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import { SITE_URL } from "@/lib/site";
 
 const colorMap: Record<string, string> = {
@@ -16,14 +17,40 @@ const colorMap: Record<string, string> = {
 
 const BlogPost = () => {
   const { slug } = useParams();
-  const story = stories.find((s) => s.slug === slug);
+  // The listing page reads posts from the CMS while this page used to read the
+  // hardcoded fallback file, so anything authored in the CMS dead-ended here
+  // with "Story not found" and edits to an existing post never showed. Read the
+  // same source, keeping the static list as a fallback for its legacy slugs.
+  const { data: cmsBlog, loading: blogLoading } = useCMSList<any>('cms_blog_posts', [], {
+    filter: { column: 'is_published', value: true },
+  });
+
+  const story = useMemo(() => {
+    const fromCms = cmsBlog.find((p: any) => p.slug === slug);
+    if (fromCms) {
+      return {
+        title: fromCms.title,
+        slug: fromCms.slug,
+        category: fromCms.category || 'Community',
+        excerpt: fromCms.excerpt || '',
+        body: fromCms.content || fromCms.excerpt || '',
+        date: fromCms.published_at
+          ? new Date(fromCms.published_at).toLocaleDateString('en-IN', { year: 'numeric', month: 'short', day: 'numeric' })
+          : '',
+        author: fromCms.author || 'AGSWS Team',
+        readTime: '5 min read',
+        color: 'teal',
+      };
+    }
+    return stories.find((s) => s.slug === slug);
+  }, [cmsBlog, slug]);
   const containerRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll();
   const scaleX = useTransform(scrollYProgress, [0, 1], ["0%", "100%"]);
   const heroY = useTransform(scrollYProgress, [0, 0.3], [0, -60]);
 
   useSEO(
-    story?.title || "Story",
+    story?.title || (blogLoading ? "Story" : "Story Not Found"),
     story?.excerpt || "",
     story
       ? {
@@ -46,11 +73,38 @@ const BlogPost = () => {
       : undefined
   );
 
-  const relatedStories = stories.filter(s => s.slug !== slug).slice(0, 3);
+  const relatedStories = useMemo(() => {
+    const pool = cmsBlog.length
+      ? cmsBlog.map((p: any) => ({ slug: p.slug, title: p.title, excerpt: p.excerpt || '', category: p.category || 'Community', color: 'teal', readTime: '5 min read' }))
+      : stories;
+    return pool.filter((s: any) => s.slug !== slug).slice(0, 3);
+  }, [cmsBlog, slug]);
   const accent = colorMap[story?.color || "teal"] || "var(--teal)";
 
   if (!story) {
-    return <main id="main-content" className="min-h-screen flex items-center justify-center"><p className="text-[var(--mid)]">Story not found.</p></main>;
+    // Still fetching: show nothing rather than flashing "not found" at a reader
+    // whose post is about to arrive.
+    if (blogLoading) {
+      return <main id="main-content" className="min-h-screen" aria-busy="true" />;
+    }
+    return (
+      <main id="main-content" className="min-h-screen flex items-center justify-center px-6 pt-[120px] pb-20">
+        <div className="text-center max-w-[420px]">
+          <h1 className="text-[26px] font-[800] text-[var(--dark)] mb-3">This story isn&rsquo;t here</h1>
+          <p className="text-[14px] text-[var(--mid)] mb-7 leading-relaxed">
+            It may have been unpublished or the link may be mistyped.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-3 justify-center">
+            <Link to="/blog" className="press inline-flex h-[46px] items-center justify-center rounded-full bg-[var(--teal)] px-6 text-[14px] font-[600] text-white">
+              Browse all stories
+            </Link>
+            <Link to="/" className="press inline-flex h-[46px] items-center justify-center rounded-full border border-[var(--border-color)] px-6 text-[14px] font-[600] text-[var(--dark)]">
+              Go home
+            </Link>
+          </div>
+        </div>
+      </main>
+    );
   }
 
   return (

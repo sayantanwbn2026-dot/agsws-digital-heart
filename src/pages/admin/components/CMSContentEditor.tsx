@@ -639,7 +639,7 @@ const CMSContentEditor = ({ table, title, fields, singleRow = false }: CMSConten
                   <X size={16} className="text-muted-foreground" />
                 </button>
               </div>
-              <div className="p-6 overflow-y-auto max-h-[calc(85vh-8rem)] grid gap-5 md:grid-cols-2">
+              <div className="p-6 overflow-y-auto overscroll-contain max-h-[calc(85vh-8rem)] grid gap-5 md:grid-cols-2">
                 {fields.filter(f => f.key !== 'sort_order').map(field => (
                   <div key={field.key} className={field.type === 'textarea' || field.type === 'image' ? 'md:col-span-2' : ''}>
                     <CMSFieldRenderer

@@ -5,7 +5,6 @@ import { useCMSList } from "@/hooks/useCMSList";
 import { useCMSSection } from "@/hooks/useCMSSection";
 import { useGlobalStats } from "@/hooks/useGlobalStats";
 import { motion, useScroll, useTransform } from "framer-motion";
-import { useInView } from "react-intersection-observer";
 import { Building2, Award, Globe, FileCheck, Heart, Target, Eye, ArrowRight, Quote } from "lucide-react";
 import PageHero from "@/components/layout/PageHero";
 import { SectionHeader } from "@/components/ui/SectionHeader";
@@ -161,8 +160,7 @@ const About = () => {
             <motion.div
               key={s.label}
               initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
+              animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.1, duration: 0.5 }}
               className="text-center"
             >
@@ -244,7 +242,7 @@ const About = () => {
       {/* CTA */}
       <section id="join" data-toc-label="Join us" className="bg-gradient-to-br from-[#0D1B1C] via-[var(--teal-dark)] to-[#0F1F20] py-20">
         <div className="max-w-[600px] mx-auto px-6 text-center">
-          <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.6 }}>
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
             <h2 className="text-[28px] lg:text-[36px] font-[800] text-white tracking-[-0.02em] mb-4">{ctaData.heading}</h2>
             <p className="text-[15px] text-white/70 leading-relaxed mb-8">{ctaData.subtitle}</p>
             <div className="flex flex-col sm:flex-row justify-center gap-4">
@@ -265,7 +263,10 @@ const About = () => {
 };
 
 const TimelineItem = ({ item, index, isLeft }: { item: { year: string; event: string }; index: number; isLeft: boolean }) => {
-  const { ref, inView } = useInView({ triggerOnce: true, threshold: 0.3 });
+  const ref = useRef<HTMLDivElement>(null);
+  // Entrance animations play on mount: gating them on scroll position left
+  // content genuinely invisible whenever the observer never fired.
+  const inView = true;
 
   return (
     <motion.div

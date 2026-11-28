@@ -21,8 +21,8 @@
 // OR a pre-formatted display string. CountUp is opt-in via `animate`.
 
 import { motion } from 'framer-motion'
+import { useRef } from 'react'
 import CountUp from 'react-countup'
-import { useInView } from 'react-intersection-observer'
 import type { LucideIcon } from 'lucide-react'
 import { useResolvedIcon } from '@/lib/icons'
 import { cn } from '@/lib/utils'
@@ -141,7 +141,10 @@ const KPIStatCard = ({
   accent,
   className,
 }: KPIStatCardProps) => {
-  const { ref, inView } = useInView({ triggerOnce: true, threshold: 0.3 })
+  const ref = useRef<HTMLDivElement>(null)
+  // Entrance animations play on mount: gating them on scroll position left
+  // content genuinely invisible whenever the observer never fired.
+  const inView = true
   const styles = VARIANT_STYLES[variant]
   const { get } = useGlobalStats()
 

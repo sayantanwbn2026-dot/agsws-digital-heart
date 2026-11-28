@@ -1,6 +1,5 @@
 import { motion } from "framer-motion";
-import { useInView } from "react-intersection-observer";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 
 interface Props {
   goalAmount: number;
@@ -11,7 +10,10 @@ interface Props {
 }
 
 const CampaignThermometer = ({ goalAmount, raisedAmount, deadlineDate, campaignName, compact }: Props) => {
-  const { ref, inView } = useInView({ triggerOnce: true, threshold: 0.3 });
+  const ref = useRef<HTMLDivElement>(null);
+  // Entrance animations play on mount: gating them on scroll position left
+  // content genuinely invisible whenever the observer never fired.
+  const inView = true;
   const pct = Math.min(100, Math.round((raisedAmount / goalAmount) * 100));
   const remaining = goalAmount - raisedAmount;
 

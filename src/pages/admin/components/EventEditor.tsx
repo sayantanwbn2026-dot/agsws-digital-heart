@@ -162,7 +162,7 @@ const EventEditor = () => {
         </div>
 
         {/* List */}
-        <div className="divide-y divide-border max-h-[600px] overflow-y-auto">
+        <div className="divide-y divide-border max-h-[600px] overflow-y-auto overscroll-contain">
           {filtered.map(item => {
             const d = item.event_date ? new Date(item.event_date) : null;
             const isPast = d ? d.getTime() < Date.now() : false;
@@ -245,7 +245,7 @@ const EventEditor = () => {
               {/* Two-pane: editor / preview */}
               <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 overflow-hidden">
                 {/* Editor */}
-                <div className="overflow-y-auto p-6 space-y-5 border-r border-border bg-card">
+                <div className="overflow-y-auto overscroll-contain p-6 space-y-5 border-r border-border bg-card">
                   <Field label="Event Title" required>
                     <input
                       value={editItem.title || ''}
@@ -327,7 +327,7 @@ const EventEditor = () => {
                 </div>
 
                 {/* Live Preview */}
-                <div className="overflow-y-auto bg-muted/30 p-8">
+                <div className="overflow-y-auto overscroll-contain bg-muted/30 p-8">
                   <div className="text-[10px] font-bold tracking-[0.1em] uppercase text-muted-foreground mb-3">Live Preview</div>
                   <EventPreviewCard event={editItem} />
 

@@ -137,8 +137,7 @@ const ImpactMap = () => {
                 className="absolute flex items-center justify-center"
                 style={{ left: `${region.position_x}%`, top: `${region.position_y}%`, x: "-50%", y: "-50%" }}
                 initial={{ scale: 0, opacity: 0 }}
-                whileInView={{ scale: 1, opacity: 1 }}
-                viewport={{ once: true }}
+                animate={{ scale: 1, opacity: 1 }}
                 transition={{ delay: 0.2 + i * 0.1, type: "spring" }}
               >
                 <span className="absolute inline-flex h-full w-full rounded-full opacity-20 animate-ping" style={{ backgroundColor: color, animationDuration: '3s' }} />

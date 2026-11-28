@@ -269,7 +269,7 @@ const Navbar = () => {
         {mobileOpen && (
           <>
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} className="fixed inset-0 bg-[rgba(0,0,0,0.45)] z-[9997]" onClick={() => setMobileOpen(false)} style={{ top: "36px" }} />
-            <motion.div initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }} transition={{ type: "spring", damping: 32, stiffness: 280 }} className="fixed inset-y-0 right-0 w-[100vw] bg-white z-[9998] flex flex-col overflow-y-auto" style={{ top: "36px" }}>
+            <motion.div initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }} transition={{ type: "spring", damping: 32, stiffness: 280 }} className="fixed inset-y-0 right-0 w-[100vw] bg-white z-[9998] flex flex-col overflow-y-auto overscroll-contain" style={{ top: "36px" }}>
               <div className="flex flex-col px-5 pt-6 pb-10">
                 {/* Search shortcut — opens the same palette as ⌘K on desktop */}
                 <motion.button
