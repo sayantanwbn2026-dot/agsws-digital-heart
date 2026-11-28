@@ -254,6 +254,8 @@ const sections = [
   { id: 'updates_page', label: 'Updates Page', icon: Mail, table: '', fields: [], isCustom: true, group: 'Pages' },
   { id: 'medical_page', label: 'Medical Aid Page', icon: Heart, table: '', fields: [], isCustom: true, group: 'Pages' },
   { id: 'education_page', label: 'Education Page', icon: BookOpen, table: '', fields: [], isCustom: true, group: 'Pages' },
+  { id: 'donate_medical', label: 'Donate — Medical Tiers', icon: Heart, table: '', fields: [], isCustom: true, group: 'Pages' },
+  { id: 'donate_education', label: 'Donate — Education Tiers', icon: BookOpen, table: '', fields: [], isCustom: true, group: 'Pages' },
   { id: 'impact_report', label: 'Impact Report Page', icon: BarChart3, table: '', fields: [], isCustom: true, group: 'Pages' },
   { id: 'donor_wall', label: 'Donor Wall Page', icon: Users, table: '', fields: [], isCustom: true, group: 'Pages' },
   { id: 'volunteer_portal', label: 'Volunteer Portal Page', icon: Users, table: '', fields: [], isCustom: true, group: 'Pages' },
@@ -279,6 +281,7 @@ const previewUrls: Record<string, string> = {
   about_timeline: '/about', about_docs: '/about', about_cta: '/about',
   updates_page: '/updates', updates: '/updates', videos: '/gallery',
   medical_page: '/initiatives/medical', education_page: '/initiatives/education',
+  donate_medical: '/donate/medical', donate_education: '/donate/education',
   impact_report: '/impact', donor_wall: '/donor-wall', volunteer_portal: '/volunteer-portal',
   contact_page: '/contact', transparency_page: '/transparency',
 };
@@ -1508,6 +1511,8 @@ const AdminDashboard = () => {
       listKey="email_perks"
       listFields={[{ key: 'value', label: 'Email Perk Bullet', type: 'text' }]}
     />;
+    if (activeSection === 'donate_medical') return <SectionEditor sectionKey="donate_medical" title="Donate — Medical Tiers" description="The preset amounts on /donate/medical. The ₹ label is generated from the number, so only type the amount and what it funds. Leave the list empty to fall back to the built-in tiers." fields={[]} listKey="tiers" listFields={[{ key: 'value', label: 'Amount (₹, numbers only)', type: 'number' }, { key: 'impact', label: 'What it funds (shown under the amount)', type: 'textarea' }]} />;
+    if (activeSection === 'donate_education') return <SectionEditor sectionKey="donate_education" title="Donate — Education Tiers" description="The preset amounts on /donate/education. The ₹ label is generated from the number, so only type the amount and what it funds. Leave the list empty to fall back to the built-in tiers." fields={[]} listKey="tiers" listFields={[{ key: 'value', label: 'Amount (₹, numbers only)', type: 'number' }, { key: 'impact', label: 'What it funds (shown under the amount)', type: 'textarea' }]} />;
     if (activeSection === 'medical_page') return <SectionEditor sectionKey="medical_page" title="Medical Aid Page" description="Intro, benefit cards, helpline, and 'what we cover' list" fields={[{ key: 'intro', label: 'Intro Paragraph', type: 'textarea' }, { key: 'cta_label', label: 'Donate Button Label', type: 'text' }, { key: 'apply_label', label: 'Apply Section Label', type: 'text' }, { key: 'apply_heading', label: 'Apply Heading', type: 'text' }, { key: 'apply_body', label: 'Apply Body', type: 'textarea' }, { key: 'helpline_phone', label: 'Helpline Phone (e.g. +919876543210)', type: 'text' }, { key: 'covers_heading', label: '"What we cover" Heading', type: 'text' }, { key: 'covers', label: 'What We Cover (items)', type: 'string-list' }]} listKey="benefits" listFields={[{ key: 'icon', label: 'Icon', type: 'icon', iconSet: ['Stethoscope', 'Pill', 'Users', 'Heart'] }, { key: 'title', label: 'Title', type: 'text' }, { key: 'desc', label: 'Description', type: 'textarea' }]} />;
     if (activeSection === 'education_page') return <SectionEditor sectionKey="education_page" title="Education Support Page" description="Intro, benefit cards, helpline, and 'what we cover' list" fields={[{ key: 'intro', label: 'Intro Paragraph', type: 'textarea' }, { key: 'cta_label', label: 'Donate Button Label', type: 'text' }, { key: 'apply_label', label: 'Apply Section Label', type: 'text' }, { key: 'apply_heading', label: 'Apply Heading', type: 'text' }, { key: 'apply_body', label: 'Apply Body', type: 'textarea' }, { key: 'helpline_phone', label: 'Helpline Phone', type: 'text' }, { key: 'covers_heading', label: '"What we cover" Heading', type: 'text' }, { key: 'covers', label: 'What We Cover (items)', type: 'string-list' }]} listKey="benefits" listFields={[{ key: 'icon', label: 'Icon', type: 'icon', iconSet: ['GraduationCap', 'Library', 'BookOpen', 'Monitor'] }, { key: 'title', label: 'Title', type: 'text' }, { key: 'desc', label: 'Description', type: 'textarea' }]} />;
     if (activeSection === 'donor_wall') return <SectionEditor

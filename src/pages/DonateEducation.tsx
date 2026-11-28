@@ -1,5 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useSEO } from "@/hooks/useSEO";
+import { useCMSSection } from "@/hooks/useCMSSection";
 import FadeInUp from "@/components/ui/FadeInUp";
 import { motion, AnimatePresence } from "framer-motion";
 import { Link } from "react-router-dom";
@@ -47,15 +48,33 @@ const { deadline: campaignDeadline, label: campaignQuarter } = (() => {
   };
 })();
 
-const amounts = [
-  { value: 1500, label: "₹1,500", impact: "School books & stationery for 1 child, full year" },
-  { value: 2500, label: "₹2,500", impact: "Mid-day school meals for 1 child, one term (90 days)" },
-  { value: 5000, label: "₹5,000", impact: "Full academic year school fees at partner schools" },
-  { value: 12000, label: "₹12,000", impact: "Complete sponsorship — fees, books, meals & uniform" },
+interface DonationTier { value: number; impact: string }
+
+// Fallback donation tiers. The live values come from the `donate_education` CMS
+// section; these keep the page usable if that row is missing or empty.
+const FALLBACK_TIERS: DonationTier[] = [
+  { value: 1500, impact: "School books & stationery for 1 child, full year" },
+  { value: 2500, impact: "Mid-day school meals for 1 child, one term (90 days)" },
+  { value: 5000, impact: "Full academic year school fees at partner schools" },
+  { value: 12000, impact: "Complete sponsorship — fees, books, meals & uniform" },
 ];
 
 const DonateEducation = () => {
   useSEO("Donate Education", "Donate to AGSWS Education — sponsor scholarships and learning programs.");
+  const { data: tierSection } = useCMSSection<{ tiers: DonationTier[] }>("donate_education", { tiers: FALLBACK_TIERS });
+  // Labels are derived from the amount, so authors only ever type the number
+  // and its impact line — the two can never drift apart.
+  const amounts = useMemo(() => {
+    const raw = Array.isArray(tierSection?.tiers) ? tierSection.tiers : [];
+    const clean = raw
+      .map((t) => ({ value: Number(t?.value) || 0, impact: (t?.impact || "").trim() }))
+      .filter((t) => t.value > 0);
+    return (clean.length ? clean : FALLBACK_TIERS).map((t) => ({
+      value: t.value,
+      label: `₹${t.value.toLocaleString("en-IN")}`,
+      impact: t.impact,
+    }));
+  }, [tierSection]);
   const [selectedAmount, setSelectedAmount] = useState<number | null>(null);
   const [customAmount, setCustomAmount] = useState("");
   const [frequency, setFrequency] = useState<"once" | "monthly">("once");

@@ -34,6 +34,8 @@ export const CMS_MANIFEST: RouteCMSBinding[] = [
   { route: '/initiatives', label: 'Initiatives', tables: ['cms_initiatives'] },
   { route: '/initiatives/medical', label: 'Medical Aid', sections: ['medical_page'] },
   { route: '/initiatives/education', label: 'Education Support', sections: ['education_page'] },
+  { route: '/donate/medical', label: 'Donate — Medical', sections: ['donate_medical'] },
+  { route: '/donate/education', label: 'Donate — Education', sections: ['donate_education'] },
   { route: '/impact', label: 'Impact Report', sections: ['impact_report'], statKeys: ['patients', 'students', 'families', 'funds'] },
   { route: '/donor-wall', label: 'Donor Wall', sections: ['donor_wall'] },
   { route: '/volunteer-portal', label: 'Volunteer Portal', sections: ['volunteer_portal'] },
