@@ -24,17 +24,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { CMS_MANIFEST, REQUIRED_SECTION_KEYS, REQUIRED_TABLES, REQUIRED_STAT_KEYS, auditCMS } from "@/lib/cms-manifest";
 
 // ─── CMS Section Configurations ─────────────────────────────────
-const heroFields: FieldConfig[] = [
-  { key: 'headline', label: 'Headline', type: 'text', required: true },
-  { key: 'subtitle', label: 'Subtitle', type: 'textarea' },
-  { key: 'cta_text', label: 'CTA Button Text', type: 'text' },
-  { key: 'cta_link', label: 'CTA Button Link', type: 'text' },
-  { key: 'background_image', label: 'Background Image', type: 'image', resolution: '1920×800px', imageFolder: 'hero' },
-  { key: 'live_activity_enabled', label: 'Show Live Activity Ticker', type: 'boolean' },
-  { key: 'live_activity_message', label: 'Live Activity Message', type: 'text', placeholder: 'e.g. Anjali from Pune donated ₹1,000 to Medical Aid' },
-  { key: 'live_activity_time_label', label: 'Live Activity Time Label', type: 'text', placeholder: 'Just now' },
-];
-
 const statsFields: FieldConfig[] = [
   { key: 'label', label: 'Label', type: 'text', required: true },
   { key: 'value', label: 'Value', type: 'text', required: true },
@@ -186,7 +175,7 @@ const sections = [
   { id: 'overview', label: 'Overview', icon: TrendingUp, table: '', fields: [], isOverview: true, group: 'Workspace' },
   { id: 'landing', label: 'Landing Page', icon: Home, table: '', fields: [], isCustom: true, group: 'Workspace' },
 
-  { id: 'hero', label: 'Hero Section', icon: Type, table: 'cms_hero', fields: heroFields, singleRow: true, group: 'Homepage' },
+  { id: 'hero', label: 'Hero & Logo Name', icon: Type, table: '', fields: [], isCustom: true, group: 'Homepage' },
   { id: 'stats', label: 'Impact Stats', icon: LayoutDashboard, table: 'cms_stats', fields: statsFields, group: 'Homepage' },
   { id: 'initiatives', label: 'Initiatives', icon: Heart, table: 'cms_initiatives', fields: initiativeFields, group: 'Homepage' },
   { id: 'impact_zones', label: 'Active Impact Zones', icon: MapPin, table: 'cms_impact_zones', fields: impactZoneFields, group: 'Homepage' },
@@ -1020,7 +1009,7 @@ const BulkImport = ({ onRefresh }: { onRefresh: () => void }) => {
 /* ─── Landing Page CMS ──────────────────────────── */
 const LandingPageCMS = ({ onNavigate }: { onNavigate: (id: string) => void }) => {
   const landingSections = [
-    { id: 'hero', label: 'Hero Section', desc: 'Main headline, subtitle, CTA button, and background image', icon: Type, color: 'bg-primary/10 text-primary' },
+    { id: 'hero', label: 'Hero & Logo Name', desc: 'The name shown with the logo in the hero and the top menu', icon: Type, color: 'bg-primary/10 text-primary' },
     { id: 'stats', label: 'Impact Stats', desc: 'Counter numbers shown below hero (e.g. 2,400+ Patients)', icon: LayoutDashboard, color: 'bg-emerald-100 text-emerald-700' },
     { id: 'initiatives', label: 'Initiative Cards', desc: 'Three main cause cards with images, descriptions, and links', icon: Heart, color: 'bg-red-100 text-red-700' },
     { id: 'testimonials', label: 'Testimonials', desc: 'Rotating quotes from donors, volunteers, and beneficiaries', icon: Star, color: 'bg-amber-100 text-amber-700' },
@@ -1442,6 +1431,16 @@ const AdminDashboard = () => {
     if (activeSection === 'trust_band') return <SectionEditor sectionKey="trust_band" title="Trust Band" description="Trust badges (NGO registration, security, transparency)" fields={[]} listKey="items" listFields={[{ key: 'title', label: 'Title', type: 'text' }, { key: 'desc', label: 'Description', type: 'textarea' }, { key: 'icon', label: 'Icon', type: 'icon', iconSet: ['ShieldCheck', 'FileText', 'Lock', 'BarChart3'] }, { key: 'link', label: 'Link URL (optional)', type: 'text' }]} />;
     if (activeSection === 'analytics_section') return <SectionEditor sectionKey="analytics" title="Analytics Infographic" description="Chart data, donut value, sidebar stats, and monthly bars" fields={[{ key: 'section_badge', label: 'Badge Text', type: 'text' }, { key: 'section_title', label: 'Title', type: 'text' }, { key: 'section_subtitle', label: 'Subtitle', type: 'textarea' }, { key: 'donut_value', label: 'Donut % Value', type: 'number' }, { key: 'donut_label', label: 'Donut Label', type: 'text' }, { key: 'donut_desc', label: 'Donut Description', type: 'textarea' }]} listKey="chart_data" listFields={[{ key: 'month', label: 'Month (e.g. Jan)', type: 'text' }, { key: 'medical', label: 'Medical Value', type: 'number' }, { key: 'education', label: 'Education Value', type: 'number' }]} />;
     if (activeSection === 'analytics_sidebar') return <SectionEditor sectionKey="analytics" title="Analytics — Sidebar Stats" description="The four stat cards next to the chart (uses same record as Analytics)" fields={[]} listKey="sidebar_stats" listFields={[{ key: 'label', label: 'Label', type: 'text' }, { key: 'value', label: 'Value', type: 'number' }, { key: 'icon', label: 'Icon', type: 'icon', iconSet: ['Heart', 'GraduationCap', 'Users', 'TrendingUp'] }, { key: 'color', label: 'Color CSS', type: 'text', placeholder: 'var(--teal)' }]} />;
+    if (activeSection === 'hero') return <SectionEditor
+      sectionKey="brand"
+      title="Hero & Logo Name"
+      description="The words that sit with the animated logo on the home page. The name and the line below it also appear beside the logo in the top menu."
+      fields={[
+        { key: 'name', label: 'Organisation Name', type: 'text', placeholder: 'Ascension Group' },
+        { key: 'descriptor', label: 'Line Below the Name', type: 'text', placeholder: 'Social Welfare Society' },
+        { key: 'location', label: 'Location (home page only)', type: 'text', placeholder: 'Kolkata' },
+      ]}
+    />;
     if (activeSection === 'feature_flags') return <SectionEditor
       sectionKey="feature_flags"
       title="Feature Toggles"

@@ -1,0 +1,195 @@
+/* ── Home hero ─────────────────────────────────────────────────────────────
+ * Everything is sized from one number, --e, the emblem's height. It is derived
+ * from the space left between the navbar and the bottom of the viewport, so the
+ * hero always fits one screen, on any screen.                               */
+
+.hero {
+  --top: calc(var(--nav-h) + var(--bar-h, 0px));
+  --bottom: calc(64px + env(safe-area-inset-bottom));          /* phone tab bar */
+  --room: calc(100svh - var(--top) - var(--bottom));
+  --e: min(calc(var(--room) * 0.545), 84vw, 620px);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --settle: cubic-bezier(0.3, 1.35, 0.5, 1);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100svh;
+  min-height: 340px;
+  padding: var(--top) 16px var(--bottom);
+  overflow: hidden;
+  background: #fdfcfa;
+}
+@media (min-width: 1024px) {
+  .hero { --bottom: 56px; --e: min(calc(var(--room) * 0.62), 700px); }
+}
+
+.hero-stage {
+  position: relative;
+  flex: none;
+  width: calc(var(--e) * 1.6);
+  height: calc(var(--e) * 1.6);
+  /* The title sits inside the lower rings, where they have faded out. */
+  margin-bottom: calc(var(--e) * -0.21);
+}
+.hero-glow,
+.hero-rings { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hero-glow {
+  background: radial-gradient(closest-side, rgba(242, 183, 5, 0.15), rgba(242, 183, 5, 0.05) 55%, transparent);
+  animation: hero-fade 1.8s ease-out 0.5s both;
+}
+.hero-rings {
+  overflow: visible;
+  -webkit-mask-image: linear-gradient(#000 56%, transparent 80%);
+  mask-image: linear-gradient(#000 56%, transparent 80%);
+}
+.hero-emblem {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  height: var(--e);
+  width: auto;
+  max-width: none;
+  transform: translate(-50%, -50%);
+  overflow: visible;
+}
+.hero-emblem :is(g, path) { transform-box: view-box; }
+
+/* Rings. Stroke widths are in viewBox units: non-scaling-stroke would make the
+ * dashes ignore pathLength and break the draw-on. Dashes run slightly longer than the
+ * path so the closed rings show no seam. */
+.hero-ring, .hero-ripple, .hero-arc { fill: none; }
+.hero-ring {
+  stroke-width: 0.36;
+  stroke-dasharray: 1.02;
+  transform: rotate(-90deg);
+  animation: hero-draw 1.7s var(--ease) both;
+}
+.hero-ring-outer { stroke: rgba(182, 163, 136, 0.5); }
+.hero-ring-mid   { stroke: rgba(31, 154, 168, 0.34); animation-delay: 0.12s; }
+.hero-ring-inner { stroke: rgba(242, 183, 5, 0.5);   animation-delay: 0.24s; }
+.hero-arc {
+  stroke: var(--teal);
+  stroke-width: 0.85;
+  stroke-linecap: round;
+  stroke-dasharray: 1.02;
+  animation: hero-draw 1.5s var(--ease) 0.5s both;
+}
+.hero-arc-sway { animation: hero-arc-sway 14s ease-in-out 2.4s infinite; }
+.hero-ripple {
+  stroke: var(--yellow);
+  stroke-width: 0.5;
+  opacity: 0;
+  animation: hero-ripple 1.5s ease-out 1.75s;
+}
+
+/* Hands: cupped together, then opening */
+.hero-hand-left  { transform-origin: 415px 796px; animation: hero-hand-left 1.3s var(--ease) 0.1s both; }
+.hero-hand-right { transform-origin: 584px 796px; animation: hero-hand-right 1.3s var(--ease) 0.1s both; }
+.hero-cradle-left  { transform-origin: 415px 796px; animation: hero-cradle-left 6s ease-in-out 2.6s infinite; }
+.hero-cradle-right { transform-origin: 584px 796px; animation: hero-cradle-right 6s ease-in-out 2.6s infinite; }
+
+/* The family, above the hands */
+.hero-float { animation: hero-float 6s ease-in-out 2.6s infinite; }
+.hero-parent { transform-origin: 530px 470px; animation: hero-parent 1.25s var(--settle) 0.55s both; }
+.hero-child-left  { transform-origin: 530px 320px; animation: hero-child-left 1.2s var(--settle) 0.95s both; }
+.hero-child-right { transform-origin: 530px 320px; animation: hero-child-right 1.2s var(--settle) 1.1s both; }
+.hero-sway-left  { transform-origin: 530px 322px; animation: hero-sway-left 6s ease-in-out 2.6s infinite; }
+.hero-sway-right { transform-origin: 530px 322px; animation: hero-sway-right 6s ease-in-out 2.9s infinite; }
+.hero-nod { transform-origin: 557px 130px; animation: hero-nod 6s ease-in-out 2.9s infinite; }
+.hero-head { animation: hero-head 0.75s var(--settle) both; }
+.hero-head-parent { transform-origin: 566px 50px;  animation-delay: 1.1s; }
+.hero-head-left   { transform-origin: 434px 178px; animation-delay: 1.5s; }
+.hero-head-right  { transform-origin: 644px 214px; animation-delay: 1.65s; }
+
+/* Title */
+.hero-title { position: relative; flex: none; max-width: 100%; text-align: center; }
+.hero-name {
+  font-family: var(--font-brand);
+  font-size: min(calc(var(--e) * 0.105), 6.7vw);
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  color: var(--dark);
+}
+.hero-word { display: inline-block; white-space: nowrap; margin: 0 0.24em; }
+.hero-letter {
+  display: inline-block;
+  padding: 0 0.085em;
+  animation: hero-letter 1.3s var(--ease) 1.15s both;
+}
+.hero-descriptor {
+  margin-top: 0.9em;
+  font-size: clamp(10px, calc(var(--e) * 0.03), 14px);
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0.26em;
+  text-indent: 0.26em;
+  text-transform: uppercase;
+  white-space: pre-wrap;
+  color: #6a6a6a;
+  animation: hero-rise 1s var(--ease) 1.55s both;
+}
+
+/* Scroll cue: only where there is a wheel and room for it */
+.hero-cue { display: none; }
+@media (min-width: 1024px) and (min-height: 620px) {
+  .hero-cue {
+    position: absolute;
+    bottom: 14px;
+    left: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    transform: translateX(-50%);
+    font-size: 10px;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: 0.2em;
+    text-indent: 0.2em;
+    text-transform: uppercase;
+    color: var(--light);
+    animation: hero-fade 0.8s ease-out 2.3s both;
+  }
+  .hero-cue i { width: 1px; height: 22px; overflow: hidden; background: rgba(26, 29, 46, 0.14); }
+  .hero-cue i::after {
+    content: "";
+    display: block;
+    height: 100%;
+    background: var(--teal);
+    animation: hero-cue 2.2s ease-in-out 2.8s infinite both;
+  }
+}
+
+/* Hold the opening until the first-visit loading screen lifts, and rest the
+ * endless parts while the hero is off screen. */
+.is-loading .hero *, .is-loading .hero *::after,
+.hero.is-away *, .hero.is-away *::after { animation-play-state: paused !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero *, .hero *::after { animation: none !important; }
+}
+
+@keyframes hero-fade { from { opacity: 0; } }
+@keyframes hero-rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes hero-draw { from { stroke-dashoffset: 1.02; } to { stroke-dashoffset: 0; } }
+@keyframes hero-letter { from { opacity: 0; transform: translateX(calc(var(--o) * 0.22em)); } }
+@keyframes hero-hand-left  { from { opacity: 0; transform: translateY(90px) rotate(13deg); }  45% { opacity: 1; } }
+@keyframes hero-hand-right { from { opacity: 0; transform: translateY(90px) rotate(-13deg); } 45% { opacity: 1; } }
+@keyframes hero-parent { from { opacity: 0; transform: translateY(150px) scale(0.3); } 35% { opacity: 1; } }
+@keyframes hero-child-left  { from { opacity: 0; transform: translate(-60px, 70px) rotate(-75deg) scale(0.55); } 40% { opacity: 1; } }
+@keyframes hero-child-right { from { opacity: 0; transform: translate(60px, 70px) rotate(75deg) scale(0.55); }  40% { opacity: 1; } }
+@keyframes hero-head { from { opacity: 0; transform: translateY(26px) scale(0); } 40% { opacity: 1; } }
+@keyframes hero-ripple { 0% { opacity: 0.55; transform: scale(0.86); } 100% { opacity: 0; transform: scale(1.34); } }
+@keyframes hero-arc-sway { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(16deg); } 75% { transform: rotate(-16deg); } }
+@keyframes hero-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-20px); } }
+@keyframes hero-sway-left  { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-2.2deg); } }
+@keyframes hero-sway-right { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(2.4deg); } }
+@keyframes hero-nod { 0%, 100% { transform: rotate(0deg); } 50% { transform: translateY(-5px) rotate(3deg); } }
+@keyframes hero-cradle-left  { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-0.9deg); } }
+@keyframes hero-cradle-right { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(0.9deg); } }
+@keyframes hero-cue { 0% { transform: translateY(-101%); } 55%, 70% { transform: translateY(0); } 100% { transform: translateY(101%); } }

@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useLayoutEffect } from "react";
 
 /**
  * Brief branded reveal on the first visit of a session.
@@ -38,6 +38,13 @@ const markSeen = () => {
 const LoadingScreen = () => {
   const [show, setShow] = useState(shouldShow);
   const [animateOut, setAnimateOut] = useState(false);
+
+  // Tells the home hero to hold its opening animation until it can be seen.
+  const covering = show && !animateOut;
+  useLayoutEffect(() => {
+    document.documentElement.classList.toggle("is-loading", covering);
+    return () => document.documentElement.classList.remove("is-loading");
+  }, [covering]);
 
   useEffect(() => {
     if (!show) {

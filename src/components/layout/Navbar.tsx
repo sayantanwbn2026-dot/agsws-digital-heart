@@ -1,13 +1,15 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useGoldenAgeEnabled } from '@/hooks/useFeatureFlags';
-import { motion, AnimatePresence, useScroll, useTransform } from "framer-motion";
+import { motion, AnimatePresence, useScroll } from "framer-motion";
 import { ChevronDown, Search, Heart, BookOpen, Handshake, Award } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useDonateOverlay } from "@/contexts/DonateOverlayContext";
 import { useCMSData } from "@/hooks/useCMSData";
 import { openCommandPalette } from "@/components/ui/CommandPalette";
 import Magnetic from "@/components/ui/Magnetic";
+import BrandEmblem from "@/components/brand/BrandEmblem";
+import { useBrand } from "@/hooks/useBrand";
 import { prefetchRoute } from "@/lib/route-prefetch";
 
 const Navbar = () => {
@@ -34,6 +36,12 @@ const Navbar = () => {
   const showAnnouncement = Boolean(siteSettings.announcement_active && announcement);
   /** Height of the announcement bar, or 0 when it isn't shown. */
   const barOffset = showAnnouncement ? "36px" : "0px";
+  // Shared with anything that has to sit below the header (hero, sticky filters).
+  useEffect(() => {
+    document.documentElement.style.setProperty("--bar-h", barOffset);
+  }, [barOffset]);
+
+  const brand = useBrand();
 
   const location = useLocation();
   const isHome = location.pathname === "/";
@@ -41,13 +49,9 @@ const Navbar = () => {
   const { openOverlay } = useDonateOverlay();
 
   const { scrollY } = useScroll();
-  const headerBg = useTransform(scrollY, [0, 80], ["rgba(255,255,255,0)", "rgba(255,255,255,0.96)"]);
-  const headerShadow = useTransform(scrollY, [0, 80], ["none", "0 1px 20px rgba(0,0,0,0.07)"]);
-  const headerBlur = useTransform(scrollY, [0, 80], ["blur(0px)", "blur(12px)"]);
-
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
-    const unsub = scrollY.on("change", (v) => setScrolled(v >= 80));
+    const unsub = scrollY.on("change", (v) => setScrolled(v >= 24));
     return unsub;
   }, [scrollY]);
 
@@ -87,12 +91,6 @@ const Navbar = () => {
     return () => { document.body.style.overflow = ""; };
   }, [mobileOpen]);
 
-  const textColor = scrolled || !isHome ? "text-[var(--dark)]" : "text-white";
-  const logoText = scrolled || !isHome ? "text-[var(--teal)]" : "text-white";
-  const logoSub = scrolled || !isHome ? "text-[var(--teal)] opacity-70" : "text-white opacity-70";
-  const iconColor = scrolled || !isHome ? "var(--dark)" : "#ffffff";
-  const burgerBg = scrolled || !isHome ? "bg-[var(--dark)]" : "bg-white";
-
   return (
     <>
       {/* Announcement Bar — only when Site Settings has copy and it's switched on */}
@@ -112,20 +110,23 @@ const Navbar = () => {
         className="fixed left-0 right-0 z-50 transition-[background-color,box-shadow,backdrop-filter] duration-300 ease-in-out"
         style={{
           top: barOffset,
-          backgroundColor: isHome ? headerBg : "rgba(255,255,255,0.96)",
-          boxShadow: isHome ? headerShadow : "0 1px 20px rgba(0,0,0,0.07)",
-          backdropFilter: isHome ? headerBlur : "blur(12px)",
-          WebkitBackdropFilter: isHome ? headerBlur : "blur(12px)",
+          backgroundColor: "rgba(255,255,255,0.96)",
+          // A hairline over the light home hero; lifts once the page moves.
+          boxShadow: isHome && !scrolled ? "0 1px 0 var(--border-color)" : "0 1px 20px rgba(0,0,0,0.07)",
+          backdropFilter: "blur(12px)",
+          WebkitBackdropFilter: "blur(12px)",
         }}
       >
-        <div className="max-w-[1280px] mx-auto px-4 md:px-6 xl:px-8 w-full flex items-center justify-between h-[64px] gap-4">
+        <div className="max-w-[1280px] mx-auto px-4 md:px-6 xl:px-8 w-full flex items-center justify-between h-[var(--nav-h)] gap-4">
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-2 flex-shrink-0" aria-label="AGSWS Home">
-            <span className={`w-2 h-2 rounded-full inline-block flex-shrink-0 transition-colors duration-300 ${scrolled || !isHome ? 'bg-[var(--teal)]' : 'bg-white'}`} />
-            <div className="flex flex-col justify-center leading-none">
-              <span className={`font-bold text-[17px] sm:text-[18px] leading-none transition-colors duration-300 ${logoText}`} style={{ fontFamily: 'var(--font)' }}>AGSWS</span>
-              <span className={`font-medium text-[9px] tracking-[0.12em] uppercase leading-none mt-[3px] transition-colors duration-300 ${logoSub} hidden sm:inline`} style={{ fontFamily: 'var(--font)' }}>Social Welfare Society</span>
-            </div>
+          <Link to="/" className="flex items-center gap-2.5 xl:gap-3 flex-shrink-0 min-w-0" aria-label={`${brand.name}, home`}>
+            <BrandEmblem className="h-[50px] lg:h-[62px] w-auto max-w-none flex-shrink-0" />
+            <span className="flex flex-col justify-center leading-none lg:hidden xl:flex" aria-hidden="true">
+              <span className="text-[15px] sm:text-[17px] uppercase tracking-[0.09em] leading-none whitespace-nowrap text-[var(--dark)]" style={{ fontFamily: "var(--font-brand)" }}>{brand.name}</span>
+              {brand.descriptor && (
+                <span className="text-[8.5px] sm:text-[9.5px] font-medium uppercase tracking-[0.14em] leading-none mt-[6px] whitespace-nowrap text-[var(--mid)]">{brand.descriptor}</span>
+              )}
+            </span>
           </Link>
 
           {/* Desktop Nav */}
@@ -144,11 +145,11 @@ const Navbar = () => {
                   {hovered === link.label && (
                     <motion.span
                       layoutId="navHoverPill"
-                      className={`absolute inset-y-[14px] inset-x-0 rounded-full ${scrolled || !isHome ? "bg-[var(--teal-light)]" : "bg-white/10"}`}
+                      className={`absolute inset-y-[22px] inset-x-0 rounded-full bg-[var(--teal-light)]`}
                       transition={{ type: "spring", stiffness: 420, damping: 34 }}
                     />
                   )}
-                  <button className={`relative flex items-center gap-1 px-2.5 xl:px-3 text-[12.5px] xl:text-[13px] font-medium whitespace-nowrap transition-colors duration-180 hover:text-[var(--teal)] outline-none ${textColor}`}>
+                  <button className={`relative flex items-center gap-1 px-2.5 xl:px-3 text-[12.5px] xl:text-[13px] font-medium whitespace-nowrap transition-colors duration-180 hover:text-[var(--teal)] outline-none text-[var(--dark)]`}>
                     {link.label}
                     <motion.div animate={{ rotate: dropdownOpen ? 180 : 0 }} transition={{ duration: 0.2 }}><ChevronDown size={14} /></motion.div>
                   </button>
@@ -159,7 +160,7 @@ const Navbar = () => {
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 6, scale: 0.97 }}
                         transition={{ duration: 0.2, ease: "easeOut" }}
-                        className="absolute top-[52px] left-1/2 -translate-x-1/2 min-w-[320px] bg-white rounded-[10px] shadow-[0_12px_48px_rgba(0,0,0,0.12)] border border-[var(--border-color)] mt-2 p-3"
+                        className="absolute top-[60px] left-1/2 -translate-x-1/2 min-w-[320px] bg-white rounded-[10px] shadow-[0_12px_48px_rgba(0,0,0,0.12)] border border-[var(--border-color)] mt-2 p-3"
                       >
                         <div className="flex flex-col gap-0.5">
                           {link.children.map((child) => (
@@ -194,14 +195,14 @@ const Navbar = () => {
                   {hovered === link.label && (
                     <motion.span
                       layoutId="navHoverPill"
-                      className={`absolute inset-y-[14px] inset-x-0 rounded-full ${scrolled || !isHome ? "bg-[var(--teal-light)]" : "bg-white/10"}`}
+                      className={`absolute inset-y-[22px] inset-x-0 rounded-full bg-[var(--teal-light)]`}
                       transition={{ type: "spring", stiffness: 420, damping: 34 }}
                     />
                   )}
-                  <Link to={link.path} className={`relative px-2.5 xl:px-3 text-[12.5px] xl:text-[13px] font-medium whitespace-nowrap transition-colors duration-180 hover:text-[var(--teal)] outline-none ${location.pathname === link.path ? "text-[var(--teal)]" : textColor}`}>
+                  <Link to={link.path} className={`relative px-2.5 xl:px-3 text-[12.5px] xl:text-[13px] font-medium whitespace-nowrap transition-colors duration-180 hover:text-[var(--teal)] outline-none ${location.pathname === link.path ? "text-[var(--teal)]" : "text-[var(--dark)]"}`}>
                     {link.label}
                     {location.pathname === link.path && (
-                      <motion.div layoutId="activeNavIndicator" className="absolute -bottom-[18px] left-2.5 right-2.5 h-[2px] bg-[var(--teal)] rounded-full" transition={{ type: "spring", stiffness: 300, damping: 30 }} />
+                      <motion.div layoutId="activeNavIndicator" className="absolute -bottom-[26px] left-2.5 right-2.5 h-[2px] bg-[var(--teal)] rounded-full" transition={{ type: "spring", stiffness: 300, damping: 30 }} />
                     )}
                   </Link>
                 </div>
@@ -214,22 +215,14 @@ const Navbar = () => {
             <button
               onClick={openCommandPalette}
               aria-label="Search — press Command or Control plus K"
-              className={`group flex items-center gap-2 h-[34px] pl-3 pr-2 rounded-full border transition-colors duration-200 outline-none ${
-                scrolled || !isHome
-                  ? "border-[var(--border-color)] bg-[var(--bg)] hover:border-[var(--teal)]/40 hover:bg-white"
-                  : "border-white/15 bg-white/[0.06] hover:bg-white/[0.12]"
-              }`}
+              className={`group flex items-center gap-2 h-[34px] pl-3 pr-2 rounded-full border transition-colors duration-200 outline-none border-[var(--border-color)] bg-[var(--bg)] hover:border-[var(--teal)]/40 hover:bg-white`}
             >
-              <Search size={15} className="transition-colors duration-300" style={{ color: iconColor, opacity: 0.75 }} />
-              <span className={`text-[12px] font-medium hidden xl:inline ${scrolled || !isHome ? "text-[var(--light)]" : "text-white/60"}`}>
+              <Search size={15} className="text-[var(--dark)] opacity-75" />
+              <span className="text-[12px] font-medium hidden xl:inline text-[var(--light)]">
                 Search
               </span>
               <span
-                className={`hidden xl:flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px] font-semibold leading-none ${
-                  scrolled || !isHome
-                    ? "bg-white border border-[var(--border-color)] text-[var(--light)]"
-                    : "bg-white/10 border border-white/15 text-white/60"
-                }`}
+                className="hidden xl:flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px] font-semibold leading-none bg-white border border-[var(--border-color)] text-[var(--light)]"
               >
                 {isMac ? "⌘" : "Ctrl"} K
               </span>
@@ -255,15 +248,15 @@ const Navbar = () => {
               aria-label="Search"
               className="flex items-center justify-center w-[40px] h-[40px] outline-none"
             >
-              <Search size={19} color={mobileOpen ? "var(--dark)" : iconColor} className="transition-colors duration-300" />
+              <Search size={19} className="text-[var(--dark)]" />
             </button>
 
           {/* Mobile Hamburger */}
           <div className="flex items-center justify-center w-[40px] h-[40px] cursor-pointer z-[9999]" onClick={() => setMobileOpen(!mobileOpen)} aria-label={mobileOpen ? "Close menu" : "Open menu"}>
             <div className="relative w-[20px] h-[14px]">
-              <span className={`absolute left-0 w-[20px] h-[2px] rounded-[2px] transition-all [transition-duration:280ms] [transition-timing-function:cubic-bezier(0.4,0,0.2,1)] ${burgerBg}`} style={{ top: "0px", transform: mobileOpen ? "translateY(6px) rotate(45deg)" : "none", backgroundColor: mobileOpen ? "var(--dark)" : undefined }} />
-              <span className={`absolute left-0 top-[6px] w-[20px] h-[2px] rounded-[2px] transition-all [transition-duration:280ms] [transition-timing-function:cubic-bezier(0.4,0,0.2,1)] ${burgerBg}`} style={{ opacity: mobileOpen ? 0 : 1, transform: mobileOpen ? "scaleX(0)" : "scaleX(1)", backgroundColor: mobileOpen ? "var(--dark)" : undefined }} />
-              <span className={`absolute left-0 w-[20px] h-[2px] rounded-[2px] transition-all [transition-duration:280ms] [transition-timing-function:cubic-bezier(0.4,0,0.2,1)] ${burgerBg}`} style={{ top: "12px", transform: mobileOpen ? "translateY(-6px) rotate(-45deg)" : "none", backgroundColor: mobileOpen ? "var(--dark)" : undefined }} />
+              <span className={`absolute left-0 w-[20px] h-[2px] rounded-[2px] transition-all [transition-duration:280ms] [transition-timing-function:cubic-bezier(0.4,0,0.2,1)] bg-[var(--dark)]`} style={{ top: "0px", transform: mobileOpen ? "translateY(6px) rotate(45deg)" : "none" }} />
+              <span className={`absolute left-0 top-[6px] w-[20px] h-[2px] rounded-[2px] transition-all [transition-duration:280ms] [transition-timing-function:cubic-bezier(0.4,0,0.2,1)] bg-[var(--dark)]`} style={{ opacity: mobileOpen ? 0 : 1, transform: mobileOpen ? "scaleX(0)" : "scaleX(1)" }} />
+              <span className={`absolute left-0 w-[20px] h-[2px] rounded-[2px] transition-all [transition-duration:280ms] [transition-timing-function:cubic-bezier(0.4,0,0.2,1)] bg-[var(--dark)]`} style={{ top: "12px", transform: mobileOpen ? "translateY(-6px) rotate(-45deg)" : "none" }} />
             </div>
           </div>
           </div>
