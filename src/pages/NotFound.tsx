@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import DonateButton from "@/components/ui/DonateButton";
 import { useDonateOverlay } from "@/contexts/DonateOverlayContext";
 import { useSEO } from "@/hooks/useSEO";
+import { useGoldenAgeEnabled, isGoldenAgePath } from '@/hooks/useFeatureFlags';
 
 const causes = [
   { title: "Medical Aid & Hospital Support", desc: "Fund emergency care, surgeries, and medicines for patients in Kolkata.", raised: 320000, goal: 500000, to: "/donate/medical", color: "teal" },
@@ -15,7 +16,14 @@ const NotFound = () => {
   const location = useLocation();
   useSEO("Page Not Found", "The page you're looking for doesn't exist. Explore AGSWS causes and donate to support medical aid, education, and elderly care.");
   const { openOverlay } = useDonateOverlay();
-  const randomCause = useMemo(() => causes[Math.floor(Math.random() * causes.length)], []);
+  const goldenAgeEnabled = useGoldenAgeEnabled();
+  // Never suggest a programme that is switched off in Admin → Feature Toggles.
+  const visibleCauses = goldenAgeEnabled ? causes : causes.filter((c) => !isGoldenAgePath(c.to));
+  const randomCause = useMemo(
+    () => visibleCauses[Math.floor(Math.random() * visibleCauses.length)],
+    // Re-roll once the flag arrives, so a hidden programme is never left on screen.
+    [goldenAgeEnabled], // eslint-disable-line react-hooks/exhaustive-deps
+  );
   const pct = Math.round((randomCause.raised / randomCause.goal) * 100);
 
   useEffect(() => {

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { useGoldenAgeEnabled } from '@/hooks/useFeatureFlags';
 import { motion, AnimatePresence, useScroll, useTransform } from "framer-motion";
 import { ChevronDown, Search, Heart, BookOpen, Handshake, Award } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -14,6 +15,7 @@ const Navbar = () => {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [hovered, setHovered] = useState<string | null>(null);
   const [isMac, setIsMac] = useState(false);
+  const goldenAgeEnabled = useGoldenAgeEnabled();
 
   useEffect(() => {
     setIsMac(/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent));
@@ -68,7 +70,9 @@ const Navbar = () => {
     { label: t("nav.events") || "Events", path: "/events" },
     { label: "Gallery", path: "/gallery" },
     { label: t("nav.blog") || "Blog", path: "/blog" },
-    { label: t("nav.register") || "GoldenAge Care", path: "/register-parent" },
+    // GoldenAge Care only appears while the programme is switched on in
+    // Admin → Feature Toggles.
+    ...(goldenAgeEnabled ? [{ label: t("nav.register") || "GoldenAge Care", path: "/register-parent" }] : []),
     { label: t("nav.contact") || "Contact", path: "/contact" },
   ];
 
@@ -98,7 +102,9 @@ const Navbar = () => {
           <span className="w-2 h-2 rounded-full bg-[#4ade80] animate-pulse flex-shrink-0" />
           <span className="text-[11px] sm:text-[12px] font-normal truncate">{announcement}</span>
         </div>
-        <Link to="/register-parent" className="hidden md:inline-block text-[var(--yellow)] text-[11px] font-semibold hover:underline tracking-wide flex-shrink-0 ml-3">GoldenAge Care →</Link>
+        {goldenAgeEnabled && (
+          <Link to="/register-parent" className="hidden md:inline-block text-[var(--yellow)] text-[11px] font-semibold hover:underline tracking-wide flex-shrink-0 ml-3">GoldenAge Care →</Link>
+        )}
       </div>
       )}
 

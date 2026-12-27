@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { useGoldenAgeEnabled, isGoldenAgePath } from '@/hooks/useFeatureFlags';
 import { Facebook, Twitter, Instagram, Linkedin, Youtube, Heart, ArrowUpRight, Mail, Phone, MapPin } from "lucide-react";
 import { motion } from "framer-motion";
 import { useRef, useState } from "react";
@@ -83,6 +84,7 @@ const Footer = () => {
 
   const { data: footerCMS } = useCMSSection<FooterContent>("footer", {});
   const { data: site } = useCMSData<any>("cms_site_settings", {});
+  const goldenAgeEnabled = useGoldenAgeEnabled();
   const { stats: globalStats } = useGlobalStats();
 
   // Build impact_stats from the universal cms_stats table (4 most-relevant KPIs)
@@ -100,6 +102,13 @@ const Footer = () => {
     impact_stats: globalImpactStats ?? (footerCMS?.impact_stats?.length ? footerCMS.impact_stats : DEFAULT_CONTENT.impact_stats),
     legal_links: footerCMS?.legal_links?.length ? footerCMS.legal_links : DEFAULT_CONTENT.legal_links,
   };
+
+  // Drop the GoldenAge Care link while the programme is switched off, whether
+  // it came from the CMS or from the defaults above.
+  if (!goldenAgeEnabled) {
+    c.involved_links = (c.involved_links || []).filter((l) => !isGoldenAgePath(l.path));
+    c.explore_links = (c.explore_links || []).filter((l) => !isGoldenAgePath(l.path));
+  }
 
   const socials = [
     { key: "facebook", url: site.social_facebook },

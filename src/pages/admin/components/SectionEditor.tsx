@@ -9,8 +9,13 @@ import toast from 'react-hot-toast';
 interface FieldDef {
   key: string;
   label: string;
-  type: 'text' | 'textarea' | 'number' | 'image' | 'string-list' | 'icon';
+  type: 'text' | 'textarea' | 'number' | 'image' | 'string-list' | 'icon' | 'boolean';
   placeholder?: string;
+  /** For boolean fields — the helper line under the switch. */
+  hint?: string;
+  /** For boolean fields — the wording beside the switch in each state. */
+  onLabel?: string;
+  offLabel?: string;
   /** For icon fields — the names the consuming component can actually render. */
   iconSet?: string[];
   /** For image fields — folder in cms-uploads bucket */
@@ -224,8 +229,39 @@ const SectionEditor = ({ sectionKey, title, description, fields, listKey, listFi
     );
   };
 
+  // ── Boolean (switch) editor ────────────────────────────────
+  // Used for programme-level toggles, so the state has to be legible at a
+  // glance: the track colour, the knob position and the word all change.
+  const SwitchField = ({ field, value, onChange }: { field: FieldDef; value: any; onChange: (v: boolean) => void }) => {
+    const on = value === true;
+    return (
+      <div className="space-y-1.5">
+        <button
+          type="button"
+          role="switch"
+          aria-checked={on}
+          onClick={() => onChange(!on)}
+          className="flex items-center gap-3 group"
+        >
+          <span
+            className={`relative w-11 h-6 rounded-full transition-colors duration-200 flex-shrink-0 ${on ? 'bg-primary' : 'bg-muted-foreground/30'}`}
+          >
+            <span
+              className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow-sm transition-transform duration-200 ${on ? 'translate-x-5' : 'translate-x-0'}`}
+            />
+          </span>
+          <span className={`text-sm font-semibold ${on ? 'text-foreground' : 'text-muted-foreground'}`}>
+            {on ? (field.onLabel || 'On') : (field.offLabel || 'Off')}
+          </span>
+        </button>
+        {field.hint && <p className="text-[11px] text-muted-foreground leading-relaxed">{field.hint}</p>}
+      </div>
+    );
+  };
+
   const renderField = (field: FieldDef, value: any, onChange: (v: any) => void, listIndex?: number) => {
     if (field.type === 'image') return <ImageField field={field} value={value || ''} listIndex={listIndex} />;
+    if (field.type === 'boolean') return <SwitchField field={field} value={value} onChange={onChange} />;
     if (field.type === 'icon') return (
       <CMSIconPicker value={value || ''} onChange={onChange} allowed={field.iconSet} />
     );
@@ -266,7 +302,7 @@ const SectionEditor = ({ sectionKey, title, description, fields, listKey, listFi
         {fields.length > 0 && (
           <div className="p-6 grid gap-5 md:grid-cols-2">
             {fields.map(field => (
-              <div key={field.key} className={(field.type === 'textarea' || field.type === 'string-list' || field.type === 'image') ? 'md:col-span-2' : ''}>
+              <div key={field.key} className={(field.type === 'textarea' || field.type === 'string-list' || field.type === 'image' || field.type === 'boolean') ? 'md:col-span-2' : ''}>
                 <label className="block text-xs font-semibold text-foreground mb-1.5">{field.label}</label>
                 {renderField(field, content[field.key], (v) => updateField(field.key, v))}
               </div>
@@ -298,7 +334,7 @@ const SectionEditor = ({ sectionKey, title, description, fields, listKey, listFi
                 </div>
                 <div className="grid gap-4 md:grid-cols-2">
                   {grp.listFields.map(field => (
-                    <div key={field.key} className={(field.type === 'textarea' || field.type === 'string-list' || field.type === 'image') ? 'md:col-span-2' : ''}>
+                    <div key={field.key} className={(field.type === 'textarea' || field.type === 'string-list' || field.type === 'image' || field.type === 'boolean') ? 'md:col-span-2' : ''}>
                       <label className="block text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">{field.label}</label>
                       {renderField(field, item[field.key], (v) => updateListItemFor(grp.listKey, index, field.key, v), index)}
                     </div>

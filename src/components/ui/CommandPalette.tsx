@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
+import { useGoldenAgeEnabled } from '@/hooks/useFeatureFlags';
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Search, CornerDownLeft, Heart, BookOpen, Handshake, Award, Home, Info,
@@ -37,6 +38,7 @@ export default function CommandPalette() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
+  const goldenAgeEnabled = useGoldenAgeEnabled();
   const navigate = useNavigate();
   const { openOverlay } = useDonateOverlay();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -46,7 +48,7 @@ export default function CommandPalette() {
     () => [
       { id: "donate", label: "Donate now", hint: "Support a cause", group: "Actions", icon: Heart, keywords: "give contribute money support pay", run: openOverlay, accent: true },
       { id: "apply", label: "Apply for support", hint: "Request medical or education aid", group: "Actions", icon: FileText, keywords: "help request aid assistance", path: "/apply" },
-      { id: "goldenage", label: "GoldenAge Care registration", hint: "Elder care programme", group: "Actions", icon: UserPlus, keywords: "senior parent elderly register old age", path: "/register-parent" },
+      ...(goldenAgeEnabled ? [{ id: "goldenage", label: "GoldenAge Care registration", hint: "Elder care programme", group: "Actions", icon: UserPlus, keywords: "senior parent elderly register old age", path: "/register-parent" }] : []),
       { id: "volunteer", label: "Volunteer portal", hint: "Log hours, get certified", group: "Actions", icon: Award, keywords: "join help time certificate", path: "/volunteer-portal" },
       { id: "track", label: "Track a donation", group: "Actions", icon: Search, keywords: "receipt status reference id", path: "/track-donation" },
 

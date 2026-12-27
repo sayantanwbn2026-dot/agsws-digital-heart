@@ -9,7 +9,8 @@ import {
   TrendingUp, Eye, Mail, ClipboardList, CreditCard,
   BarChart3, PieChart, Activity, Download, ExternalLink,
   AlertTriangle, CheckCircle, Clock, RefreshCw, FileDown,
-  Globe, Shield, FolderOpen, Search, CalendarClock, FileSearch, Upload, Home, MapPin, Film, Menu, X
+  Globe, Shield, FolderOpen, Search, CalendarClock, FileSearch, Upload, Home, MapPin, Film, Menu, X,
+  ToggleLeft
 } from "lucide-react";
 import { PieChart as RechartsPie, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, LineChart, Line, Legend, AreaChart, Area } from "recharts";
 import CMSContentEditor, { type FieldConfig } from "./components/CMSContentEditor";
@@ -265,6 +266,7 @@ const sections = [
   { id: 'transparency_page', label: 'Transparency Page', icon: Shield, table: '', fields: [], isCustom: true, group: 'Pages' },
   { id: 'footer', label: 'Footer Content', icon: PanelLeftClose, table: '', fields: [], isCustom: true, group: 'Pages' },
 
+  { id: 'feature_flags', label: 'Feature Toggles', icon: ToggleLeft, table: '', fields: [], isCustom: true, group: 'Settings' },
   { id: 'payment', label: 'Payment Settings', icon: CreditCard, table: 'cms_payment_config', fields: paymentFields, singleRow: true, group: 'Settings' },
   { id: 'settings', label: 'Site Settings', icon: Settings, table: 'cms_site_settings', fields: settingsFields, singleRow: true, group: 'Settings' },
   { id: 'cms_audit', label: 'CMS Audit', icon: FileSearch, table: '', fields: [], isCustom: true, group: 'Operations' },
@@ -1440,6 +1442,19 @@ const AdminDashboard = () => {
     if (activeSection === 'trust_band') return <SectionEditor sectionKey="trust_band" title="Trust Band" description="Trust badges (NGO registration, security, transparency)" fields={[]} listKey="items" listFields={[{ key: 'title', label: 'Title', type: 'text' }, { key: 'desc', label: 'Description', type: 'textarea' }, { key: 'icon', label: 'Icon', type: 'icon', iconSet: ['ShieldCheck', 'FileText', 'Lock', 'BarChart3'] }, { key: 'link', label: 'Link URL (optional)', type: 'text' }]} />;
     if (activeSection === 'analytics_section') return <SectionEditor sectionKey="analytics" title="Analytics Infographic" description="Chart data, donut value, sidebar stats, and monthly bars" fields={[{ key: 'section_badge', label: 'Badge Text', type: 'text' }, { key: 'section_title', label: 'Title', type: 'text' }, { key: 'section_subtitle', label: 'Subtitle', type: 'textarea' }, { key: 'donut_value', label: 'Donut % Value', type: 'number' }, { key: 'donut_label', label: 'Donut Label', type: 'text' }, { key: 'donut_desc', label: 'Donut Description', type: 'textarea' }]} listKey="chart_data" listFields={[{ key: 'month', label: 'Month (e.g. Jan)', type: 'text' }, { key: 'medical', label: 'Medical Value', type: 'number' }, { key: 'education', label: 'Education Value', type: 'number' }]} />;
     if (activeSection === 'analytics_sidebar') return <SectionEditor sectionKey="analytics" title="Analytics — Sidebar Stats" description="The four stat cards next to the chart (uses same record as Analytics)" fields={[]} listKey="sidebar_stats" listFields={[{ key: 'label', label: 'Label', type: 'text' }, { key: 'value', label: 'Value', type: 'number' }, { key: 'icon', label: 'Icon', type: 'icon', iconSet: ['Heart', 'GraduationCap', 'Users', 'TrendingUp'] }, { key: 'color', label: 'Color CSS', type: 'text', placeholder: 'var(--teal)' }]} />;
+    if (activeSection === 'feature_flags') return <SectionEditor
+      sectionKey="feature_flags"
+      title="Feature Toggles"
+      description="Switch a whole programme on or off across the public site. Turning one off hides its menu links, cards, donate-overlay entry and page — nothing is deleted, so you can switch it back on any time and everything returns exactly as it was."
+      fields={[{
+        key: 'goldenage_enabled',
+        label: 'GoldenAge Care programme',
+        type: 'boolean',
+        onLabel: 'Visible to visitors',
+        offLabel: 'Hidden from visitors',
+        hint: 'When hidden: the GoldenAge Care links disappear from the top menu, the footer, the phone bottom bar, search and the donate pop-up; the programme card drops off the home page and the Initiatives page; and /register-parent sends visitors to the home page. Your saved content, registrations and payments are untouched. You can still open the page from here with Preview while it is hidden.',
+      }]}
+    />;
     if (activeSection === 'register_parent') return <SectionEditor
       sectionKey="register_parent"
       title="GoldenAge Care — Registration Page"

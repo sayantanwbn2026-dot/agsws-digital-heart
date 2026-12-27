@@ -18,6 +18,7 @@ import DonateChoiceOverlay from "./components/ui/DonateChoiceOverlay";
 import CommandPalette from "./components/ui/CommandPalette";
 import ScrollProgress from "./components/ui/ScrollProgress";
 import RouteFallback from "./components/ui/RouteFallback";
+import FeatureRoute from "./components/routing/FeatureRoute";
 import { useCardSpotlight } from "@/hooks/useCardSpotlight";
 import { registerRoute, prefetchWhenIdle } from "@/lib/route-prefetch";
 import ErrorBoundary from "./components/ErrorBoundary";
@@ -181,7 +182,10 @@ const AnimatedRoutes = () => {
           <Route path="/donate" element={<Navigate to="/donate/medical" replace />} />
           <Route path="/donate/medical" element={<DonateMedical />} />
           <Route path="/donate/education" element={<DonateEducation />} />
-          <Route path="/register-parent" element={<RegisterParent />} />
+          {/* Registered but unreachable while GoldenAge Care is switched off in
+              Admin → Feature Toggles. Nothing is deleted; flipping the switch
+              back on restores the page exactly as it was. */}
+          <Route path="/register-parent" element={<FeatureRoute flag="goldenage_enabled"><RegisterParent /></FeatureRoute>} />
           <Route path="/track" element={<TrackRegistration />} />
           <Route path="/track-donation" element={<TrackDonation />} />
           <Route path="/donor-wall" element={<DonorWall />} />
@@ -261,7 +265,6 @@ const AppInner = () => {
       "/donate/medical",
       "/about",
       "/initiatives",
-      "/register-parent",
       "/contact",
     ]);
   }, []);

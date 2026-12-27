@@ -6,6 +6,7 @@ import { useMemo } from "react";
 import PageHero from "@/components/layout/PageHero";
 import { useDonateOverlay } from "@/contexts/DonateOverlayContext";
 import { useCMSList } from "@/hooks/useCMSList";
+import { useGoldenAgeEnabled, isGoldenAgePath } from '@/hooks/useFeatureFlags';
 
 const iconMap: Record<string, any> = { Heart, BookOpen, Users };
 const defaultInitiatives = [
@@ -45,6 +46,7 @@ const Initiatives = () => {
   useSEO("Initiatives", "Explore AGSWS initiatives: Medical Aid, Education Support, and Parent Registration.");
   const { openOverlay } = useDonateOverlay();
   const { data: cmsInitiatives } = useCMSList<any>('cms_initiatives', [], { orderBy: { column: 'sort_order', ascending: true } });
+  const goldenAgeEnabled = useGoldenAgeEnabled();
 
   const initiatives = useMemo(() => {
     if (cmsInitiatives.length > 0) {
@@ -61,12 +63,18 @@ const Initiatives = () => {
     return defaultInitiatives;
   }, [cmsInitiatives]);
 
+  // Hide the GoldenAge Care entry while the programme is switched off.
+  const visibleInitiatives = useMemo(
+    () => goldenAgeEnabled ? initiatives : initiatives.filter((i: any) => !isGoldenAgePath(i.detailLink) && !isGoldenAgePath(i.link)),
+    [initiatives, goldenAgeEnabled],
+  );
+
   return (
     <main id="main-content">
       <PageHero title="Our Initiatives" label="What We Do" subtitle="Every initiative is designed for direct, measurable impact on real lives across Kolkata." size="md" bgVariant="teal-dark" />
       <section className="bg-[var(--bg)] py-16 lg:py-24">
         <div className="max-w-[var(--container)] mx-auto px-[var(--container-px)] space-y-8">
-          {initiatives.map((item: any, i: number) => (
+          {visibleInitiatives.map((item: any, i: number) => (
             <motion.div key={item.title} initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: i * 0.1 }}>
               <div className="group relative bg-white rounded-[14px] border border-[var(--border-color)] shadow-[var(--shadow-card)] overflow-hidden hover:shadow-[var(--shadow-lg)] transition-shadow duration-400">
                 <div className={`h-1 bg-gradient-to-r ${item.gradient}`} />

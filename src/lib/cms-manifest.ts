@@ -48,6 +48,8 @@ export const CMS_MANIFEST: RouteCMSBinding[] = [
   { route: '/updates', label: 'Updates', sections: ['updates_page'], tables: ['cms_updates'] },
   { route: '/contact', label: 'Contact', sections: ['contact_page'] },
   { route: '/transparency', label: 'Transparency', sections: ['transparency_page'] },
+  // Global feature switches (no page of their own):
+  { route: '*feature-flags*', label: 'Feature Toggles', sections: ['feature_flags'] },
   // Footer is global but bound through the home route audit too:
   { route: '*footer*', label: 'Global Footer', sections: ['footer'], tables: ['cms_site_settings'] },
 ];

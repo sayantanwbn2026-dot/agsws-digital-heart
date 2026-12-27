@@ -3,9 +3,11 @@ import { X, Heart, BookOpen, ArrowRight, Shield, Sparkles, Users } from "lucide-
 import { useNavigate } from "react-router-dom";
 import { useEffect } from "react";
 import { useDonateOverlay } from "@/contexts/DonateOverlayContext";
+import { useGoldenAgeEnabled } from '@/hooks/useFeatureFlags';
 
 const DonateChoiceOverlay = () => {
   const { isOpen, closeOverlay } = useDonateOverlay();
+  const goldenAgeEnabled = useGoldenAgeEnabled();
   const navigate = useNavigate();
 
   const handleChoice = (path: string) => {
@@ -172,22 +174,24 @@ const DonateChoiceOverlay = () => {
                     </motion.button>
                   </motion.div>
 
-                  {/* Separator + GoldenAge Care */}
-                  <div className="mt-6 pt-5 border-t border-[var(--border-color)]">
-                    <button
-                      onClick={() => handleChoice("/register-parent")}
-                      className="group w-full flex items-center gap-4 p-4 rounded-2xl hover:bg-[var(--bg)] transition-colors duration-200 cursor-pointer"
-                    >
-                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[var(--beige)] to-[var(--teal)] flex items-center justify-center flex-shrink-0">
-                        <Users size={18} className="text-white" />
-                      </div>
-                      <div className="text-left flex-1">
-                        <p className="text-[14px] font-[600] text-[var(--dark)]">GoldenAge Care — Enroll your parent</p>
-                        <p className="text-[12px] text-[var(--mid)]">24/7 helpline & hospital coordination</p>
-                      </div>
-                      <ArrowRight size={16} className="text-[var(--light)] group-hover:text-[var(--teal)] group-hover:translate-x-1 transition-all" />
-                    </button>
-                  </div>
+                  {/* Separator + GoldenAge Care — only while the programme is on */}
+                  {goldenAgeEnabled && (
+                    <div className="mt-6 pt-5 border-t border-[var(--border-color)]">
+                      <button
+                        onClick={() => handleChoice("/register-parent")}
+                        className="group w-full flex items-center gap-4 p-4 rounded-2xl hover:bg-[var(--bg)] transition-colors duration-200 cursor-pointer"
+                      >
+                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[var(--beige)] to-[var(--teal)] flex items-center justify-center flex-shrink-0">
+                          <Users size={18} className="text-white" />
+                        </div>
+                        <div className="text-left flex-1">
+                          <p className="text-[14px] font-[600] text-[var(--dark)]">GoldenAge Care — Enroll your parent</p>
+                          <p className="text-[12px] text-[var(--mid)]">24/7 helpline & hospital coordination</p>
+                        </div>
+                        <ArrowRight size={16} className="text-[var(--light)] group-hover:text-[var(--teal)] group-hover:translate-x-1 transition-all" />
+                      </button>
+                    </div>
+                  )}
 
                   {/* Trust strip */}
                   <div className="flex justify-center gap-6 mt-5">

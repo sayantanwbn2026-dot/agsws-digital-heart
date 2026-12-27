@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { SectionHeader } from "../ui/SectionHeader";
 import ImagePlaceholder from "../ui/ImagePlaceholder";
 import { useCMSList } from "@/hooks/useCMSList";
+import { useGoldenAgeEnabled, isGoldenAgePath } from '@/hooks/useFeatureFlags';
 
 const defaultCards = [
   {
@@ -66,6 +67,7 @@ const InitiativeCards = () => {
   const { data: cmsInitiatives } = useCMSList<any>('cms_initiatives', [], {
     orderBy: { column: 'sort_order' }
   });
+  const goldenAgeEnabled = useGoldenAgeEnabled();
 
   const cards = cmsInitiatives.length
     ? cmsInitiatives.map((item: any, i: number) => {
@@ -83,6 +85,12 @@ const InitiativeCards = () => {
       })
     : defaultCards;
 
+  // Hide the GoldenAge Care card while the programme is switched off, whether
+  // the row came from cms_initiatives or from the defaults above.
+  const visibleCards = goldenAgeEnabled
+    ? cards
+    : cards.filter((c: any) => !isGoldenAgePath(c.link));
+
   return (
     <section className="bg-[var(--bg)] section">
       <div className="container">
@@ -93,7 +101,7 @@ const InitiativeCards = () => {
         />
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {cards.map((card: any, i: number) => (
+          {visibleCards.map((card: any, i: number) => (
             <motion.div
               key={card.title}
               initial={{ opacity: 0, y: 30 }}

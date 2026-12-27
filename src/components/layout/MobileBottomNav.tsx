@@ -1,16 +1,22 @@
-import { Home, Layers, Heart, UserPlus, Info } from "lucide-react";
+import { Home, Layers, Heart, UserPlus, Info, Mail } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { useDonateOverlay } from "@/contexts/DonateOverlayContext";
+import { useGoldenAgeEnabled } from '@/hooks/useFeatureFlags';
 
 const MobileBottomNav = () => {
   const { pathname } = useLocation();
   const { openOverlay } = useDonateOverlay();
+  const goldenAgeEnabled = useGoldenAgeEnabled();
 
   const items = [
     { icon: Home, label: "Home", path: "/" },
     { icon: Layers, label: "Initiatives", path: "/initiatives" },
     { icon: Heart, label: "Donate", action: openOverlay, center: true },
-    { icon: UserPlus, label: "GoldenAge", path: "/register-parent" },
+    // While GoldenAge Care is switched off the slot carries Contact instead,
+    // so the bar keeps five items and stays balanced around the donate button.
+    goldenAgeEnabled
+      ? { icon: UserPlus, label: "GoldenAge", path: "/register-parent" }
+      : { icon: Mail, label: "Contact", path: "/contact" },
     { icon: Info, label: "About", path: "/about" },
   ];
 
