@@ -219,7 +219,7 @@ const Gallery = () => {
       <AnimatePresence mode="wait">
         {view === "photos" ? (
           <motion.div key="photos" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <div className="sticky top-[64px] z-30 bg-[hsl(var(--card))]/95 backdrop-blur-md border-b border-[hsl(var(--border))]">
+            <div className="sticky top-[calc(var(--nav-h)+var(--bar-h,0px))] z-30 bg-[hsl(var(--card))]/95 backdrop-blur-md border-b border-[hsl(var(--border))]">
               <div className="max-w-[1200px] mx-auto px-6 py-3 flex gap-2 overflow-x-auto no-scrollbar [mask-image:linear-gradient(to_right,black_90%,transparent)] sm:[mask-image:none]">
                 {categories.map(c => (
                   <button key={c} onClick={() => setFilter(c)} className={`px-4 py-2 rounded-full text-[12px] font-semibold whitespace-nowrap transition-all duration-200 ${filter === c ? "bg-[hsl(var(--primary))] text-white shadow-sm" : "bg-[hsl(var(--background))] text-[hsl(var(--muted-foreground))] hover:bg-[hsl(var(--secondary))] border border-[hsl(var(--border))]"}`}>

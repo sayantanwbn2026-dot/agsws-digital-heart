@@ -21,8 +21,8 @@ export const CMS_MANIFEST: RouteCMSBinding[] = [
   {
     route: '/',
     label: 'Home',
-    sections: ['how_it_works', 'scrolling_stories', 'impact_story', 'analytics', 'cta_banner', 'trust_band'],
-    tables: ['cms_hero', 'cms_stats', 'cms_initiatives', 'cms_testimonials', 'cms_partners', 'cms_impact_zones', 'cms_blog_posts'],
+    sections: ['brand', 'how_it_works', 'scrolling_stories', 'impact_story', 'analytics', 'cta_banner', 'trust_band'],
+    tables: ['cms_stats', 'cms_initiatives', 'cms_testimonials', 'cms_partners', 'cms_impact_zones', 'cms_blog_posts'],
     statKeys: ['patients', 'students', 'families', 'years', 'funds'],
   },
   {

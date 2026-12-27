@@ -25,6 +25,10 @@
    
     /* Typography */
     --font:          'Inter', sans-serif;
+    --font-brand:    'Marcellus', Georgia, 'Times New Roman', serif;  /* the organisation's name only */
+
+    /* Navbar height; --bar-h (announcement bar) is set by Navbar when it shows */
+    --nav-h:         68px;
    
     /* Spacing scale */
     --space-1:       4px;
@@ -357,6 +361,8 @@ body {
     padding-right: 40px !important;
   }
 }
+
+@media (min-width: 1024px) { :root { --nav-h: 80px; } }
 
 /* Global resets according to UI Audit Part 1 */
 * { box-sizing: border-box; margin: 0; padding: 0; }
