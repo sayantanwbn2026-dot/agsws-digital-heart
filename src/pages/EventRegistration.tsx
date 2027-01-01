@@ -9,14 +9,15 @@ import { PremiumInput, PremiumSelect, PremiumCard, PremiumButton } from "@/compo
 import { useMemo, useState } from "react";
 import FadeInUp from "@/components/ui/FadeInUp";
 import toast from "react-hot-toast";
-import { supabase } from "@/integrations/supabase/client";
+import { eventSeatsTaken, submitApplication } from "@/lib/public-submit";
+import { downloadIcs } from "@/lib/calendar";
 import { isValidEmail, normalizeEmail, isValidIndianPhone } from "@/lib/validation";
 
 const EventRegistration = () => {
   const fallbackEvents = useVisibleContent(builtInEvents);
   const [params] = useSearchParams();
   const eventId = params.get("event") || "";
-  const { data: cmsEvents } = useCMSList<any>("cms_events", [], { orderBy: { column: "event_date", ascending: false } });
+  const { data: cmsEvents, loading: eventsLoading } = useCMSList<any>("cms_events", [], { orderBy: { column: "event_date", ascending: false } });
 
   const event: AGSWSEvent | undefined = useMemo(() => {
     // Try CMS by id first
@@ -25,13 +26,13 @@ const EventRegistration = () => {
       return {
         id: cms.id,
         title: cms.title,
-        type: "medical",
+        type: "general",
         date: cms.event_date || cms.created_at,
         time: cms.event_date ? new Date(cms.event_date).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) : "",
         venue: cms.location || "",
         location: cms.location || "",
         description: cms.description || "",
-        capacity: cms.capacity || 100,
+        capacity: cms.capacity || 0,
         registered: 0,
         isPast: cms.event_date ? new Date(cms.event_date) < new Date() : false,
       };
@@ -62,92 +63,66 @@ const EventRegistration = () => {
     setSubmitting(true);
     const requestedSeats = Number(form.attendees) || 1;
 
-    // Capacity check via service-role edge function (RLS denies public read)
-    let confirmedSeats = 0;
     try {
-      const { data: seatsRes } = await supabase.functions.invoke("public-submit", {
-        body: { kind: "event_seats_taken", event_id: event.id },
-      });
-      confirmedSeats = Number((seatsRes as any)?.seats) || 0;
-    } catch {
-      // ignore; default to 0
-    }
-    const remaining = Math.max(0, (event.capacity || 0) - confirmedSeats);
-    const willWaitlist = requestedSeats > remaining;
-    const finalStatus = willWaitlist ? "waitlisted" : "pending";
-
-    const { data: inserted, error } = await supabase.functions.invoke("public-submit", {
-      body: {
-        kind: "support_application",
-        payload: {
-          type: "event_registration",
-          applicant_name: name,
-          email,
-          phone: form.phone.trim(),
-          status: finalStatus,
-          form_data: {
-            event_id: event.id,
-            event_title: event.title,
-            event_date: event.date,
-            event_location: event.location,
-            attendees: requestedSeats,
-            source: form.source,
-            waitlisted: willWaitlist,
-          },
+      // No capacity set means there is no limit. The server checks again.
+      const taken = event.capacity ? await eventSeatsTaken(event.id).catch(() => 0) : 0;
+      const full = event.capacity > 0 && requestedSeats > event.capacity - taken;
+      const saved = await submitApplication({
+        type: "event_registration",
+        applicant_name: name,
+        email,
+        phone: form.phone.trim(),
+        status: full ? "waitlisted" : "pending",
+        form_data: {
+          event_id: event.id,
+          event_title: event.title,
+          event_date: event.date,
+          event_location: event.location,
+          attendees: requestedSeats,
+          source: form.source,
+          waitlisted: full,
         },
-      },
-    });
-
-    if (error || (inserted as any)?.error) {
+      });
+      setApplicationRef(saved.application_ref || null);
+      setWaitlisted(saved.status ? saved.status === "waitlisted" : full);
+      setRegistered(true);
+      window.scrollTo(0, 0);
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
       setSubmitting(false);
-      toast.error("Could not register. Please try again.");
-      return;
     }
-
-    // Fire-and-forget confirmation email
-    try {
-      await supabase.functions.invoke("send-email", {
-        body: {
-          type: "event-confirmation",
-          to: email,
-          data: {
-            applicant_name: name,
-            event_title: event.title,
-            event_date: event.date,
-            location: event.location,
-            attendees: requestedSeats,
-            status: finalStatus,
-            application_ref: inserted?.application_ref,
-          },
-        },
-      });
-    } catch {
-      // Email failure should not block confirmation UI
-    }
-
-    setSubmitting(false);
-    setApplicationRef(inserted?.application_ref || null);
-    setWaitlisted(willWaitlist);
-    setRegistered(true);
-    toast.success(willWaitlist ? "Added to waitlist" : "Registration complete!");
   }
 
   useSEO("Event Registration", event ? `Register for ${event.title}` : "Register for AGSWS events.");
 
+  const shareEvent = async () => {
+    if (!event) return;
+    const url = `${window.location.origin}/events/register?event=${encodeURIComponent(event.id)}`;
+    if (navigator.share) {
+      await navigator.share({ title: event.title, url }).catch(() => undefined);
+      return;
+    }
+    await navigator.clipboard.writeText(url).then(
+      () => toast.success("Link copied"),
+      () => toast.error("Could not copy the link."),
+    );
+  };
+
   if (registered && event) {
     return (
-      <main id="main-content" className="min-h-screen flex items-center justify-center bg-[var(--bg)]">
+      <main id="main-content" className="min-h-screen flex items-center justify-center bg-[var(--bg)] pt-24">
         <motion.div initial={{ scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 200, damping: 18 }} className="text-center max-w-lg mx-auto px-6 py-16">
           <div className={`w-20 h-20 ${waitlisted ? "bg-gradient-to-br from-[var(--yellow)] to-[#D89F04]" : "bg-gradient-to-br from-[var(--teal)] to-[var(--teal-dark)]"} rounded-full flex items-center justify-center mx-auto mb-6 shadow-[var(--shadow-lg)]`}>
             <Check size={40} className="text-white" />
           </div>
-          <h2 className={`text-[28px] font-[800] mb-2 ${waitlisted ? "text-[#B8860B]" : "text-[var(--teal)]"}`}>
+          <h1 className={`text-[28px] font-[800] mb-2 ${waitlisted ? "text-[#B8860B]" : "text-[var(--teal)]"}`}>
             {waitlisted ? "You're on the Waitlist" : "You're Registered!"}
-          </h2>
+          </h1>
           <p className="text-[16px] text-[var(--mid)] mb-6">
             {waitlisted
-              ? `This event is full. We'll email you the moment a seat opens for ${event.title}.`
-              : `Confirmation sent to your email. See you at ${event.title}.`}
+              ? `This event is full. We will contact you if a place opens for ${event.title}.`
+              : `Your place is saved. See you at ${event.title}.`}
           </p>
           {applicationRef && (
             <p className="text-[11px] text-[var(--light)] uppercase tracking-[0.12em] mb-4">
@@ -157,13 +132,13 @@ const EventRegistration = () => {
           <PremiumCard className="text-left !p-6 mb-6">
             <div className="space-y-3">
               <div className="flex items-center gap-3"><Calendar size={16} className="text-[var(--teal)]" /><span className="text-[14px] text-[var(--dark)]">{new Date(event.date).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</span></div>
-              <div className="flex items-center gap-3"><Clock size={16} className="text-[var(--teal)]" /><span className="text-[14px] text-[var(--dark)]">{event.time}</span></div>
-              <div className="flex items-center gap-3"><MapPin size={16} className="text-[var(--teal)]" /><span className="text-[14px] text-[var(--dark)]">{event.location}</span></div>
+              {event.time && <div className="flex items-center gap-3"><Clock size={16} className="text-[var(--teal)]" /><span className="text-[14px] text-[var(--dark)]">{event.time}</span></div>}
+              {event.location && <div className="flex items-center gap-3"><MapPin size={16} className="text-[var(--teal)]" /><span className="text-[14px] text-[var(--dark)]">{event.location}</span></div>}
             </div>
           </PremiumCard>
           <div className="flex gap-3 justify-center">
-            <PremiumButton variant="secondary" icon={<Download size={14} />}>Add to Calendar</PremiumButton>
-            <PremiumButton variant="secondary" icon={<Share2 size={14} />}>Share Event</PremiumButton>
+            <PremiumButton variant="secondary" icon={<Download size={14} />} onClick={() => downloadIcs(event)}>Add to Calendar</PremiumButton>
+            <PremiumButton variant="secondary" icon={<Share2 size={14} />} onClick={shareEvent}>Share Event</PremiumButton>
           </div>
           <Link to="/events" className="text-[var(--teal)] text-[14px] font-[600] mt-6 inline-block hover:underline">← Back to Events</Link>
         </motion.div>
@@ -171,12 +146,16 @@ const EventRegistration = () => {
     );
   }
 
-  if (!event) {
+  // While the CMS list loads, an unknown id is not yet "not found".
+  if (!event && eventsLoading) return <main id="main-content" className="min-h-screen bg-[var(--bg)]" aria-busy="true" />;
+
+  if (!event || event.isPast) {
     return (
       <main id="main-content" className="min-h-screen flex items-center justify-center bg-[var(--bg)]">
         <div className="text-center px-6">
-          <h2 className="text-[24px] font-[700] text-[var(--dark)] mb-4">Event Not Found</h2>
-          <Link to="/events" className="text-[var(--teal)] font-[600] hover:underline">← Browse Events</Link>
+          <h1 className="text-[24px] font-[700] text-[var(--dark)] mb-4">{event ? "Registration is closed" : "Event not found"}</h1>
+          {event && <p className="mb-5 text-[14px] text-[var(--mid)]">{event.title} has already taken place.</p>}
+          <Link to="/events" className="text-[var(--teal)] font-[600] hover:underline">← See all events</Link>
         </div>
       </main>
     );
@@ -192,20 +171,20 @@ const EventRegistration = () => {
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-10">
           <FadeInUp>
             <PremiumCard>
-              <h2 className="text-[24px] font-[800] text-[var(--dark)] mb-2">Register for Event</h2>
-              <p className="text-[14px] text-[var(--mid)] mb-8">{event.title}</p>
+              <p className="text-[11px] font-[600] uppercase tracking-[0.12em] text-[var(--teal)] mb-2">Register for event</p>
+              <h1 className="text-[24px] font-[800] text-[var(--dark)] mb-8">{event.title}</h1>
               <form className="space-y-6" onSubmit={handleSubmit}>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <PremiumInput label="Full Name" required placeholder="Your name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />
                   <PremiumInput label="Email" required type="email" placeholder="your@email.com" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                  <PremiumInput label="Phone" required type="tel" placeholder="+91 98765 43210" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} />
+                  <PremiumInput label="Phone" required type="tel" autoComplete="tel" maxLength={20} placeholder="10-digit mobile number" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} />
                   <PremiumSelect label="Attendees" required value={form.attendees} onChange={e => setForm({ ...form, attendees: e.target.value })}>
                     <option value="1">1 Person</option>
                     <option value="2">2 People</option>
                     <option value="3">3 People</option>
-                    <option value="4">4+ People</option>
+                    <option value="4">4 People</option>
                   </PremiumSelect>
                 </div>
                 <PremiumSelect label="How did you hear about us?" value={form.source} onChange={e => setForm({ ...form, source: e.target.value })}>
@@ -224,25 +203,16 @@ const EventRegistration = () => {
           <FadeInUp delay={0.1}>
             <div className="lg:sticky lg:top-24 space-y-5">
               <PremiumCard className="!p-6">
-                <h4 className="text-[14px] font-[700] text-[var(--dark)] mb-4">Event Details</h4>
+                <h2 className="text-[14px] font-[700] text-[var(--dark)] mb-4 before:hidden">Event Details</h2>
                 <div className="space-y-3">
                   <div className="flex items-center gap-3"><Calendar size={16} className="text-[var(--teal)]" /><span className="text-[13px] text-[var(--mid)]">{new Date(event.date).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}</span></div>
-                  <div className="flex items-center gap-3"><Clock size={16} className="text-[var(--teal)]" /><span className="text-[13px] text-[var(--mid)]">{event.time}</span></div>
-                  <div className="flex items-center gap-3"><MapPin size={16} className="text-[var(--teal)]" /><span className="text-[13px] text-[var(--mid)]">{event.location}</span></div>
+                  {event.time && <div className="flex items-center gap-3"><Clock size={16} className="text-[var(--teal)]" /><span className="text-[13px] text-[var(--mid)]">{event.time}</span></div>}
+                  {event.location && <div className="flex items-center gap-3"><MapPin size={16} className="text-[var(--teal)]" /><span className="text-[13px] text-[var(--mid)]">{event.location}</span></div>}
                 </div>
-                <div className="mt-5 pt-5 border-t border-[var(--border-color)]">
-                  <div className="flex justify-between text-[13px] mb-2">
-                    <span className="text-[var(--light)]">Spots filled</span>
-                    <span className="font-[600] text-[var(--dark)]">{event.registered}/{event.capacity}</span>
-                  </div>
-                  <div className="h-2 bg-[var(--border-color)] rounded-full overflow-hidden">
-                    <motion.div className="h-full bg-gradient-to-r from-[var(--teal)] to-[var(--teal-dark)] rounded-full" initial={{ width: 0 }} animate={{ width: `${(event.registered / event.capacity) * 100}%` }} transition={{ duration: 1, ease: "easeOut" }} />
-                  </div>
-                </div>
+                {event.capacity > 0 && (
+                  <p className="mt-5 pt-5 border-t border-[var(--border-color)] text-[13px] text-[var(--mid)]">{event.capacity} places. If they fill up, you can still join the waitlist.</p>
+                )}
               </PremiumCard>
-              <div className="bg-[var(--teal-light)] rounded-[12px] p-5 text-center">
-                <p className="text-[13px] text-[var(--teal)] font-[600]">Free Entry • Open to All</p>
-              </div>
             </div>
           </FadeInUp>
         </div>

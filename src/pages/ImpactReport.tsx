@@ -4,17 +4,23 @@ import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import ImagePlaceholder from "@/components/ui/ImagePlaceholder";
 import { useDonateOverlay } from "@/contexts/DonateOverlayContext";
-import { ArrowRight, Heart, BookOpen, Users, TrendingUp, Quote } from "lucide-react";
+import { ArrowRight, Quote } from "lucide-react";
+import PageHero from "@/components/layout/PageHero";
+import { useGlobalStats } from "@/hooks/useGlobalStats";
+import { IS_DEMO } from "@/lib/demo-mode";
+import { sample, sampleList } from "@/lib/sample-content";
 import { useCMSSection } from "@/hooks/useCMSSection";
 import KPIStatCard from "@/components/ui/KPIStatCard";
 
 const sections = ["Cover", "Numbers", "Medical", "Education", "Reach", "Story", "Finances", "CTA"];
 
-const SectionNav = ({ active }: { active: number }) => (
+const SectionNav = ({ active, shown }: { active: number; shown: boolean[] }) => (
   <div className="fixed right-6 top-1/2 -translate-y-1/2 z-40 hidden lg:flex flex-col gap-2.5">
-    {sections.map((s, i) => (
+    {sections.map((s, i) => shown[i] && (
       <button
         key={s}
+        type="button"
+        aria-label={`Go to ${s}`}
         onClick={() => document.getElementById(`impact-s${i}`)?.scrollIntoView({ behavior: "smooth" })}
         className="group flex items-center gap-2.5 justify-end"
       >
@@ -44,31 +50,63 @@ const ParallaxSection = ({ children, id, className }: { children: React.ReactNod
   );
 };
 
+/** Shown until real figures are written in Admin → Impact Report Page. */
+const ReportInPreparation = () => (
+  <main id="main-content">
+    <PageHero title="Impact Report" label="Annual Report" subtitle="Our next report is being prepared." bgVariant="teal-dark" size="md" breadcrumb={[{ label: "Home", href: "/" }, { label: "Impact Report" }]} />
+    <section className="bg-[var(--bg)] section">
+      <div className="max-w-[560px] mx-auto px-6 text-center">
+        <h2 className="text-[24px] font-[700] text-[var(--dark)] mb-3">Coming soon</h2>
+        <p className="text-[15px] text-[var(--mid)] leading-[1.75] mb-8">We will publish our figures here once they are complete. Until then, our stories show the work as it happens.</p>
+        <div className="flex flex-wrap justify-center gap-3">
+          <Link to="/blog" className="rounded-full bg-[var(--teal)] px-7 py-3 text-[14px] font-[600] text-white">Read our stories</Link>
+          <Link to="/transparency" className="rounded-full border border-[var(--border-color)] bg-white px-7 py-3 text-[14px] font-[600] text-[var(--dark)]">How we handle donations</Link>
+        </div>
+      </div>
+    </section>
+  </main>
+);
+
 const ImpactReport = () => {
-  useSEO("Annual Impact Report 2024–25", "Interactive annual impact report from AGSWS.");
+  useSEO("Impact Report", "The annual impact report from AGSWS.");
+  const { stats } = useGlobalStats();
   const { scrollYProgress } = useScroll();
   const progressWidth = useTransform(scrollYProgress, [0, 1], ["0%", "100%"]);
   const [activeSection, setActiveSection] = useState(0);
   const { openOverlay } = useDonateOverlay();
   const { data: cms } = useCMSSection<any>('impact_report', {
-    cover_label: 'Annual Report · 2024–25',
+    cover_label: sample('Annual Report · 2024–25', 'Annual Report'),
     cover_title_top: 'Impact', cover_title_bottom: 'Report',
-    cover_subtitle: 'One year. Thousands of lives. Zero compromise.',
+    cover_subtitle: sample('One year. Thousands of lives. Zero compromise.', 'What your support made possible this year.'),
     numbers_label: 'The Year in Numbers',
     medical_label: 'Medical Aid',
-    medical_heading: '2,400 patients supported this year.',
-    medical_rows: [['847','Emergency cases handled'],['312','Surgeries supported'],['₹28.4L','Total medical funds deployed']].map(([num, desc]) => ({ num, desc })),
+    medical_heading: sample('2,400 patients supported this year.', ''),
+    medical_rows: sampleList([['847','Emergency cases handled'],['312','Surgeries supported'],['₹28.4L','Total medical funds deployed']].map(([num, desc]) => ({ num, desc }))),
     education_label: 'Education',
-    education_heading: '850 children kept in school.',
-    education_rows: [['124','Full year sponsorships'],['3,200+','School meals funded'],['₹12.6L','Education funds deployed']].map(([num, desc]) => ({ num, desc })),
+    education_heading: sample('850 children kept in school.', ''),
+    education_rows: sampleList([['124','Full year sponsorships'],['3,200+','School meals funded'],['₹12.6L','Education funds deployed']].map(([num, desc]) => ({ num, desc }))),
     reach_label: 'Geographic Reach',
-    reach_heading: '120+ parents registered. 18 cities. 4 countries.',
-    reach_subtitle: 'North Kolkata to London — connecting families separated by distance.',
-    story_quote: "\"My father was attended to within 3 hours. I was in Singapore. AGSWS was in Kolkata. That's all that mattered.\"",
-    story_name: 'Priya Sengupta', story_role: 'Registered daughter, since 2023', story_link: '/blog/ranu-mondal-emergency-care',
+    reach_heading: sample('120+ parents registered. 18 cities. 4 countries.', ''),
+    reach_subtitle: sample('North Kolkata to London — connecting families separated by distance.', ''),
+    story_quote: sample("\"My father was attended to within 3 hours. I was in Singapore. AGSWS was in Kolkata. That's all that mattered.\"", ''),
+    story_name: sample('Priya Sengupta', ''), story_role: sample('Registered daughter, since 2023', ''), story_link: sample('/blog/ranu-mondal-emergency-care', ''),
     finances_label: 'Where Money Went', finances_heading: 'Financial Transparency',
-    cta_heading_left: '2025–26 starts', cta_heading_right: 'now.',
-    cta_subtitle: "Every rupee you give today becomes part of next year's impact report. Will your name be in it?",
+    finances_total: sample('₹48.4L', ''), finances_total_label: 'total deployed',
+    finances_rows: sampleList([
+      { pct: '78', label: 'Programme Costs', amount: '₹37.8L' },
+      { pct: '12', label: 'Operations', amount: '₹5.8L' },
+      { pct: '10', label: 'Administration', amount: '₹4.8L' },
+    ]),
+    reach_cities: sampleList([
+      { city: 'Mumbai', x: 25, y: 55, size: 12, count: 42 },
+      { city: 'Delhi', x: 40, y: 22, size: 12, count: 38 },
+      { city: 'Bengaluru', x: 35, y: 78, size: 10, count: 28 },
+      { city: 'Chennai', x: 48, y: 75, size: 8, count: 15 },
+      { city: 'Kolkata', x: 65, y: 45, size: 16, count: 120 },
+      { city: 'Pune', x: 28, y: 60, size: 8, count: 12 },
+    ]),
+    cta_heading_left: 'The next chapter starts', cta_heading_right: 'now.',
+    cta_subtitle: "Every rupee you give today becomes part of next year's impact report. ",
     cta_button: 'Donate Now →',
   });
 
@@ -86,10 +124,23 @@ const ImpactReport = () => {
     return () => window.removeEventListener("scroll", handler);
   }, []);
 
+  const finances = (cms.finances_rows || []).map((r: any) => ({ ...r, pct: parseFloat(r.pct) || 0 }));
+  const shown = [
+    true,
+    IS_DEMO || stats.length > 0,
+    !!cms.medical_heading,
+    !!cms.education_heading,
+    !!cms.reach_heading,
+    !!cms.story_quote,
+    finances.length > 0,
+    true,
+  ];
+  if (!shown.slice(1, 7).some(Boolean)) return <ReportInPreparation />;
+
   return (
     <main id="main-content" className="bg-[hsl(var(--background))]">
       <motion.div className="fixed top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-[hsl(var(--primary))] to-[hsl(var(--accent))] z-[60] origin-left" style={{ width: progressWidth }} />
-      <SectionNav active={activeSection} />
+      <SectionNav active={activeSection} shown={shown} />
 
       {/* S0: Cover */}
       <ParallaxSection id="impact-s0" className="bg-gradient-to-br from-[hsl(187,68%,5%)] via-[hsl(187,68%,12%)] to-[hsl(187,70%,18%)]">
@@ -113,23 +164,21 @@ const ImpactReport = () => {
       </ParallaxSection>
 
       {/* S1: Numbers */}
-      <ParallaxSection id="impact-s1" className="bg-[hsl(187,68%,5%)]">
+      {shown[1] && <ParallaxSection id="impact-s1" className="bg-[hsl(187,68%,5%)]">
         <div className="max-w-[1100px] mx-auto px-5 sm:px-6 py-16 sm:py-24 relative z-10 w-full">
           <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center text-[10px] font-semibold uppercase tracking-[0.2em] text-[hsl(var(--accent))] mb-16">
             {cms.numbers_label}
           </motion.p>
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-8 sm:gap-12 lg:gap-16">
-            <KPIStatCard variant="report" animate statKey="patients" icon={Heart} />
-            <KPIStatCard variant="report" animate statKey="students" icon={BookOpen} />
-            <KPIStatCard variant="report" animate statKey="families" icon={Users} />
-            <KPIStatCard variant="report" animate statKey="years" />
-            <KPIStatCard variant="report" animate statKey="funds" icon={TrendingUp} />
+            {stats.slice(0, 6).map((stat) => (
+              <KPIStatCard key={stat.label} variant="report" animate numeric={stat.numeric} prefix={stat.prefix} suffix={stat.suffix} label={stat.label} />
+            ))}
           </div>
         </div>
-      </ParallaxSection>
+      </ParallaxSection>}
 
       {/* S2: Medical */}
-      <ParallaxSection id="impact-s2" className="bg-gradient-to-br from-[hsl(187,70%,15%)] to-[hsl(187,68%,8%)]">
+      {shown[2] && <ParallaxSection id="impact-s2" className="bg-gradient-to-br from-[hsl(187,70%,15%)] to-[hsl(187,68%,8%)]">
         <div className="absolute right-0 top-0 bottom-0 w-[50%] hidden lg:block opacity-[0.08]">
           <ImagePlaceholder category="medical" className="w-full h-full" />
         </div>
@@ -160,10 +209,10 @@ const ImpactReport = () => {
             </Link>
           </div>
         </div>
-      </ParallaxSection>
+      </ParallaxSection>}
 
       {/* S3: Education */}
-      <ParallaxSection id="impact-s3" className="bg-gradient-to-br from-[hsl(242,29%,20%)] to-[hsl(242,29%,12%)]">
+      {shown[3] && <ParallaxSection id="impact-s3" className="bg-gradient-to-br from-[hsl(242,29%,20%)] to-[hsl(242,29%,12%)]">
         <div className="absolute left-0 top-0 bottom-0 w-[45%] hidden lg:block opacity-[0.08]">
           <ImagePlaceholder category="classroom" className="w-full h-full" />
         </div>
@@ -194,10 +243,10 @@ const ImpactReport = () => {
             </Link>
           </div>
         </div>
-      </ParallaxSection>
+      </ParallaxSection>}
 
       {/* S4: Geographic Reach */}
-      <ParallaxSection id="impact-s4" className="bg-[hsl(187,68%,5%)]">
+      {shown[4] && <ParallaxSection id="impact-s4" className="bg-[hsl(187,68%,5%)]">
         <div className="max-w-[900px] mx-auto px-6 py-24 text-center relative z-10 w-full">
           <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="inline-block text-[10px] font-semibold uppercase tracking-[0.2em] text-[hsl(var(--accent))] mb-6">
             {cms.reach_label}
@@ -206,15 +255,8 @@ const ImpactReport = () => {
               size overflowed the container and was silently clipped by the
               page's overflow-x guard. Markers are positioned in %, so scaling
               the box keeps them correct. */}
-          <div className="relative w-[min(300px,100%)] aspect-square mx-auto mb-12">
-            {[
-              { city: "Mumbai", x: 25, y: 55, size: 12, count: 42 },
-              { city: "Delhi", x: 40, y: 22, size: 12, count: 38 },
-              { city: "Bengaluru", x: 35, y: 78, size: 10, count: 28 },
-              { city: "Chennai", x: 48, y: 75, size: 8, count: 15 },
-              { city: "Kolkata", x: 65, y: 45, size: 16, count: 120 },
-              { city: "Pune", x: 28, y: 60, size: 8, count: 12 },
-            ].map(dot => (
+          {cms.reach_cities?.length > 0 && <div className="relative w-[min(300px,100%)] aspect-square mx-auto mb-12">
+            {cms.reach_cities.map((dot: any) => (
               <motion.div
                 key={dot.city}
                 initial={{ opacity: 0, scale: 0 }}
@@ -227,16 +269,16 @@ const ImpactReport = () => {
                 <span className="absolute -top-7 left-1/2 -translate-x-1/2 text-[10px] font-semibold text-white/80 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity bg-black/40 px-2 py-0.5 rounded-full backdrop-blur-sm">{dot.city}: {dot.count}</span>
               </motion.div>
             ))}
-          </div>
+          </div>}
           <motion.h2 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-3xl md:text-4xl font-bold text-white mb-4">
             {cms.reach_heading}
           </motion.h2>
           <p className="text-white/40 text-base max-w-lg mx-auto">{cms.reach_subtitle}</p>
         </div>
-      </ParallaxSection>
+      </ParallaxSection>}
 
       {/* S5: Story */}
-      <ParallaxSection id="impact-s5" className="bg-[hsl(187,68%,3%)]">
+      {shown[5] && <ParallaxSection id="impact-s5" className="bg-[hsl(187,68%,3%)]">
         <div className="max-w-[1100px] mx-auto px-6 py-24 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center relative z-10 w-full">
           <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="rounded-2xl overflow-hidden">
             <ImagePlaceholder category="elderly" className="w-full h-[400px]" />
@@ -258,36 +300,32 @@ const ImpactReport = () => {
             </Link>
           </motion.div>
         </div>
-      </ParallaxSection>
+      </ParallaxSection>}
 
       {/* S6: Finances */}
-      <ParallaxSection id="impact-s6" className="bg-[hsl(var(--card))]">
+      {shown[6] && <ParallaxSection id="impact-s6" className="bg-[hsl(var(--card))]">
         <div className="max-w-[900px] mx-auto px-6 py-24 text-center relative z-10 w-full">
           <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="inline-block text-[10px] font-semibold uppercase tracking-[0.2em] text-[hsl(var(--primary))] mb-4">
             {cms.finances_label}
           </motion.span>
           <motion.h2 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-3xl font-bold text-[hsl(var(--foreground))] mb-12">{cms.finances_heading}</motion.h2>
-          <DonutChart />
+          <DonutChart rows={finances} total={cms.finances_total} label={cms.finances_total_label} />
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-12">
-            {[
-              { pct: "78%", label: "Programme Costs", amount: "₹37.8L", color: "bg-[hsl(var(--primary))]" },
-              { pct: "12%", label: "Operations", amount: "₹5.8L", color: "bg-[hsl(242,29%,50%)]" },
-              { pct: "10%", label: "Administration", amount: "₹4.8L", color: "bg-[hsl(28,22%,62%)]" },
-            ].map(item => (
+            {finances.map((item: any, i: number) => (
               <motion.div
                 key={item.label}
                 whileHover={{ y: -4 }}
                 className="bg-[hsl(var(--background))] rounded-2xl p-6 border border-[hsl(var(--border))]"
               >
-                <span className={`inline-block w-3 h-3 rounded-full ${item.color} mb-3`} />
-                <p className="text-3xl font-bold text-[hsl(var(--foreground))]">{item.pct}</p>
+                <span className="inline-block w-3 h-3 rounded-full mb-3" style={{ backgroundColor: DONUT_COLORS[i % DONUT_COLORS.length] }} />
+                <p className="text-3xl font-bold text-[hsl(var(--foreground))]">{item.pct}%</p>
                 <p className="text-sm font-medium text-[hsl(var(--muted-foreground))] mt-1">{item.label}</p>
                 <p className="text-xs text-[hsl(var(--muted-foreground))]/60 mt-0.5">{item.amount}</p>
               </motion.div>
             ))}
           </div>
         </div>
-      </ParallaxSection>
+      </ParallaxSection>}
 
       {/* S7: CTA */}
       <ParallaxSection id="impact-s7" className="bg-gradient-to-br from-[hsl(187,70%,25%)] via-[hsl(187,68%,18%)] to-[hsl(187,68%,10%)]">
@@ -306,41 +344,26 @@ const ImpactReport = () => {
           >
             {cms.cta_button}
           </motion.button>
-          <div className="flex flex-wrap justify-center gap-4 mt-12">
-            {[
-              { amount: "₹500", impact: "Medicines for 1 month", to: "/donate/medical" },
-              { amount: "₹5,000", impact: "Surgery support", to: "/donate/medical" },
-              { amount: "₹12,000", impact: "Child's full school year", to: "/donate/education" },
-            ].map(tier => (
-              <Link key={tier.amount} to={tier.to}>
-                <motion.div whileHover={{ y: -4 }} className="bg-white/[0.06] backdrop-blur-sm border border-white/[0.08] rounded-2xl px-6 py-4 hover:bg-white/[0.1] transition-colors">
-                  <p className="text-xl font-bold text-white">{tier.amount}</p>
-                  <p className="text-xs text-white/50 mt-1">{tier.impact}</p>
-                </motion.div>
-              </Link>
-            ))}
-          </div>
         </div>
       </ParallaxSection>
     </main>
   );
 };
 
-const DonutChart = () => {
-  const ref = useRef(null);
-  // Entrance animations play on mount: gating them on scroll position left
-  // content genuinely invisible whenever the observer never fired.
-  const inView = true;
-  const segments = [
-    { pct: 78, color: "hsl(187, 70%, 39%)", offset: 0 },
-    { pct: 12, color: "hsl(242, 29%, 50%)", offset: 78 },
-    { pct: 10, color: "hsl(28, 22%, 62%)", offset: 90 },
-  ];
+const DONUT_COLORS = ["hsl(187, 70%, 39%)", "hsl(242, 29%, 50%)", "hsl(28, 22%, 62%)", "hsl(45, 93%, 48%)"];
+
+const DonutChart = ({ rows, total, label }: { rows: { pct: number }[]; total?: string; label?: string }) => {
+  let offset = 0;
+  const segments = rows.map((row, i) => {
+    const seg = { pct: row.pct, color: DONUT_COLORS[i % DONUT_COLORS.length], offset };
+    offset += row.pct;
+    return seg;
+  });
   const r = 90;
   const circumference = 2 * Math.PI * r;
 
   return (
-    <div ref={ref} className="relative w-[220px] h-[220px] mx-auto">
+    <div className="relative w-[220px] h-[220px] mx-auto">
       <svg viewBox="0 0 240 240" className="w-full h-full -rotate-90">
         {segments.map((seg, i) => (
           <motion.circle
@@ -348,7 +371,7 @@ const DonutChart = () => {
             cx="120" cy="120" r={r}
             fill="none" stroke={seg.color} strokeWidth="20" strokeLinecap="round"
             initial={{ strokeDasharray: `0 ${circumference}` }}
-            animate={inView ? { strokeDasharray: `${(seg.pct / 100) * circumference} ${circumference}` } : {}}
+            animate={{ strokeDasharray: `${(seg.pct / 100) * circumference} ${circumference}` }}
             transition={{ duration: 1.2, delay: i * 0.3, ease: "easeOut" }}
             strokeDashoffset={`${-(seg.offset / 100) * circumference}`}
           />
@@ -356,8 +379,8 @@ const DonutChart = () => {
       </svg>
       <div className="absolute inset-0 flex items-center justify-center">
         <div className="text-center">
-          <p className="text-2xl font-bold text-[hsl(var(--primary))]">₹48.4L</p>
-          <p className="text-[10px] text-[hsl(var(--muted-foreground))]">total deployed</p>
+          <p className="text-2xl font-bold text-[hsl(var(--primary))]">{total}</p>
+          <p className="text-[10px] text-[hsl(var(--muted-foreground))]">{total ? label : ""}</p>
         </div>
       </div>
     </div>

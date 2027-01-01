@@ -74,9 +74,9 @@ const LatestStories = () => {
                 </div>
                 <div className="w-full md:w-[55%] p-[24px] md:p-[40px] flex flex-col justify-center relative z-10">
                   <p className="text-[12px] text-[var(--light)] mb-3">{hero.date}</p>
-                  <h4 className="text-[22px] lg:text-[28px] font-semibold text-[var(--dark)] mb-3 line-clamp-2 group-hover:text-[var(--teal)] transition-colors tracking-[-0.01em]">
+                  <h3 className="text-[22px] lg:text-[28px] font-semibold text-[var(--dark)] mb-3 line-clamp-2 group-hover:text-[var(--teal)] transition-colors tracking-[-0.01em]">
                     {hero.title}
-                  </h4>
+                  </h3>
                   <p className="text-[14px] text-[var(--mid)] line-clamp-3 md:line-clamp-4 leading-[1.7]">
                     {hero.excerpt}
                   </p>
@@ -106,9 +106,9 @@ const LatestStories = () => {
                       </div>
                       <div className="p-[20px_24px] flex flex-col flex-1 relative z-10">
                         <p className="text-[11px] text-[var(--light)] mb-2">{story.date}</p>
-                        <h4 className="text-[16px] font-semibold text-[var(--dark)] mb-2 line-clamp-2 group-hover:text-[var(--teal)] transition-colors">
+                        <h3 className="text-[16px] font-semibold text-[var(--dark)] mb-2 line-clamp-2 group-hover:text-[var(--teal)] transition-colors">
                           {story.title}
-                        </h4>
+                        </h3>
                         <p className="text-[13px] text-[var(--mid)] line-clamp-3 leading-[1.6] mb-4">
                           {story.excerpt}
                         </p>

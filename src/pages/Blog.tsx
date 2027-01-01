@@ -5,8 +5,10 @@ import { Link } from "react-router-dom";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { useRef, useMemo } from "react";
 import FadeInUp from "@/components/ui/FadeInUp";
+import EmptyState from "@/components/ui/EmptyState";
 import ImagePlaceholder from "@/components/ui/ImagePlaceholder";
-import { ArrowRight, Clock, Calendar } from "lucide-react";
+import { readTime } from "@/lib/article";
+import { ArrowRight, BookOpen, Clock, Calendar } from "lucide-react";
 
 type ImgCategory = "medical" | "education" | "elderly" | "community" | "child" | "hospital" | "classroom";
 const categoryMap: Record<string, ImgCategory> = {
@@ -43,9 +45,9 @@ const Blog = () => {
         slug: p.slug,
         title: p.title,
         excerpt: p.excerpt || '',
-        category: 'Community',
+        category: p.category || 'Story',
         date: p.published_at ? new Date(p.published_at).toLocaleDateString('en-IN', { year: 'numeric', month: 'short', day: 'numeric' }) : '',
-        readTime: '5 min read',
+        readTime: readTime(p.content),
         image: p.image || '',
         author: p.author,
         is_featured: !!p.is_featured,
@@ -70,7 +72,7 @@ const Blog = () => {
         <div className="relative z-10 text-center px-6">
           <motion.span initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="inline-block text-[10px] font-semibold uppercase tracking-[0.2em] text-[hsl(var(--accent))] mb-4">From The Field</motion.span>
           <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1, duration: 0.6 }} className="text-4xl md:text-5xl font-extrabold text-white tracking-tight">Impact Stories</motion.h1>
-          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }} className="text-sm text-white/50 mt-4 max-w-md mx-auto">Real stories of transformation from the streets of Kolkata</motion.p>
+          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }} className="text-sm text-white/50 mt-4 max-w-md mx-auto">Stories from our work with families in Kolkata</motion.p>
         </div>
       </section>
 
@@ -79,7 +81,7 @@ const Blog = () => {
           {blogLoading ? (
             <div className="min-h-[420px] flex items-center justify-center text-[hsl(var(--muted-foreground))] text-sm">Loading stories…</div>
           ) : !featured ? (
-            <div className="min-h-[420px] flex items-center justify-center text-[hsl(var(--muted-foreground))] text-sm">No stories published yet.</div>
+            <EmptyState icon={BookOpen} title="Our first stories are being written" text="Stories from our medical and education work will appear here."><Link to="/initiatives" className="rounded-full border border-[var(--border-color)] bg-white px-6 py-2.5 text-[13px] font-[600] text-[var(--dark)]">See what we do</Link></EmptyState>
           ) : (
           <>
           <FadeInUp>
@@ -97,8 +99,8 @@ const Blog = () => {
                   <div className="p-8 lg:p-12 flex flex-col justify-center">
                     <span className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[hsl(var(--primary))] mb-4">Featured Story</span>
                     <div className="flex items-center gap-4 text-[11px] text-[hsl(var(--muted-foreground))] mb-4">
-                      <span className="flex items-center gap-1"><Calendar size={11} /> {featured.date}</span>
-                      <span className="flex items-center gap-1"><Clock size={11} /> {featured.readTime}</span>
+                      {featured.date && <span className="flex items-center gap-1"><Calendar size={11} /> {featured.date}</span>}
+                      {featured.readTime && <span className="flex items-center gap-1"><Clock size={11} /> {featured.readTime}</span>}
                     </div>
                     <h2 className="text-2xl lg:text-3xl font-bold text-[hsl(var(--foreground))] mb-4 group-hover:text-[hsl(var(--primary))] transition-colors duration-300 leading-tight">{featured.title}</h2>
                     <p className="text-sm text-[hsl(var(--muted-foreground))] leading-relaxed mb-6 line-clamp-3">{featured.excerpt}</p>
@@ -124,10 +126,10 @@ const Blog = () => {
                     </div>
                     <div className="p-6 flex-1 flex flex-col">
                       <div className="flex items-center gap-3 text-[11px] text-[hsl(var(--muted-foreground))] mb-3">
-                        <span className="flex items-center gap-1"><Calendar size={10} /> {story.date}</span>
+                        {story.date && <span className="flex items-center gap-1"><Calendar size={10} /> {story.date}</span>}
                         {story.readTime && <span className="flex items-center gap-1"><Clock size={10} /> {story.readTime}</span>}
                       </div>
-                      <h4 className="text-base font-bold text-[hsl(var(--foreground))] mb-2 line-clamp-2 group-hover:text-[hsl(var(--primary))] transition-colors duration-300">{story.title}</h4>
+                      <h3 className="text-base font-bold text-[hsl(var(--foreground))] mb-2 line-clamp-2 group-hover:text-[hsl(var(--primary))] transition-colors duration-300">{story.title}</h3>
                       <p className="text-[13px] text-[hsl(var(--muted-foreground))] line-clamp-3 leading-relaxed flex-1">{story.excerpt}</p>
                       <span className="inline-flex items-center gap-1.5 mt-5 text-[hsl(var(--primary))] text-[13px] font-semibold group-hover:gap-2.5 transition-all duration-300">Read Story <ArrowRight size={12} /></span>
                     </div>

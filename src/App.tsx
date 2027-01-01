@@ -55,7 +55,6 @@ const Resources = page("/resources", () => import("./pages/Resources"));
 const Blog = page("/blog", () => import("./pages/Blog"));
 const BlogPost = page("/blog/:slug", () => import("./pages/BlogPost"));
 const Contact = page("/contact", () => import("./pages/Contact"));
-const ThankYou = page("/thank-you", () => import("./pages/ThankYou"));
 const DonationComplete = page("/donation-complete", () => import("./pages/DonationComplete"));
 const DonationCancelled = page("/donation-cancelled", () => import("./pages/DonationCancelled"));
 const EventRegistration = page("/events/register", () => import("./pages/EventRegistration"));
@@ -192,7 +191,7 @@ const AnimatedRoutes = () => {
           <Route path="/blog" element={<Blog />} />
           <Route path="/blog/:slug" element={<BlogPost />} />
           <Route path="/contact" element={<Contact />} />
-          <Route path="/thank-you" element={<ThankYou />} />
+          <Route path="/thank-you" element={<Navigate to="/donation-complete" replace />} />
           <Route path="/donation-complete" element={<DonationComplete />} />
           <Route path="/donation-cancelled" element={<DonationCancelled />} />
           <Route path="/events/register" element={<EventRegistration />} />
@@ -204,7 +203,7 @@ const AnimatedRoutes = () => {
           <Route path="/updates" element={<Updates />} />
           <Route path="/search" element={<SearchPage />} />
           <Route path="/transparency" element={<TransparencyPage />} />
-          <Route path="/system/health" element={<SystemHealth />} />
+          <Route path="/system/health" element={<ProtectedRoute><SystemHealth /></ProtectedRoute>} />
           <Route path="/admin/login" element={<AdminLogin />} />
           <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
           <Route path="/privacy" element={<PrivacyPolicy />} />

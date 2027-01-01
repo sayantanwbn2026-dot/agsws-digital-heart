@@ -1,8 +1,10 @@
 import LegalLayout from "./LegalLayout";
 import { useGoldenAgeEnabled } from "@/hooks/useFeatureFlags";
+import { useSiteContact } from "@/hooks/useSiteContact";
 
 const PrivacyPolicy = () => {
   const goldenAge = useGoldenAgeEnabled();
+  const { email } = useSiteContact();
   return (
   <LegalLayout
     title="Privacy Policy"
@@ -55,7 +57,7 @@ const PrivacyPolicy = () => {
 
     <h2>7. Contact</h2>
     <p>
-      For privacy queries, contact us at <a href="mailto:contact@agsws.org">contact@agsws.org</a>.
+      For privacy queries, contact us at <a href={`mailto:${email}`}>{email}</a>.
     </p>
   </LegalLayout>
   );

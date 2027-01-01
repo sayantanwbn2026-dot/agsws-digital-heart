@@ -5,17 +5,18 @@ import { events as builtInEvents, eventTypeLabels, eventTypeColors, type AGSWSEv
 import { useCMSList } from "@/hooks/useCMSList";
 import { useVisibleContent } from "@/hooks/useFeatureFlags";
 import PageHero from "@/components/layout/PageHero";
+import EmptyState from "@/components/ui/EmptyState";
+import { sampleList } from "@/lib/sample-content";
 import ModalPortal from "@/components/ui/ModalPortal";
 import { motion, AnimatePresence } from "framer-motion";
 import { MapPin, Clock, X, ChevronLeft, ChevronRight, Calendar, Users, ArrowRight, Sparkles, Images } from "lucide-react";
 
-const filterTypes = ["all", "medical", "education", "registration", "awareness", "volunteer"] as const;
 const months = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 
 const EventCard = ({ event, onClick, index, compact = false }: { event: AGSWSEvent; onClick: () => void; index: number; compact?: boolean }) => {
   const d = new Date(event.date);
   const spotsLeft = event.capacity - event.registered;
-  const pct = (event.registered / event.capacity) * 100;
+  const pct = event.capacity ? (event.registered / event.capacity) * 100 : 0;
 
   const typeGradients: Record<string, string> = {
     medical: "from-[var(--teal)] to-[var(--teal-dark)]",
@@ -71,7 +72,7 @@ const EventCard = ({ event, onClick, index, compact = false }: { event: AGSWSEve
               <span className={`text-[10px] font-[600] px-2.5 py-1 rounded-full uppercase tracking-[0.04em] ${eventTypeColors[event.type] || 'bg-teal text-primary-foreground'}`}>
                 {eventTypeLabels[event.type] || event.type}
               </span>
-              {!event.isPast && spotsLeft < 20 && (
+              {!event.isPast && event.registered > 0 && spotsLeft < 20 && (
                 <span className="text-[10px] font-[600] px-2 py-0.5 rounded-full bg-red-50 text-red-600">{spotsLeft} spots left</span>
               )}
             </div>
@@ -83,7 +84,10 @@ const EventCard = ({ event, onClick, index, compact = false }: { event: AGSWSEve
           </div>
         </div>
         <p className="text-[13px] text-[var(--mid)] line-clamp-2 mt-4 leading-relaxed">{event.description}</p>
-        {!event.isPast && (
+        {!event.isPast && event.registered === 0 && event.capacity > 0 && (
+          <p className="mt-4 flex items-center gap-1.5 text-[12px] font-[500] text-[var(--mid)]"><Users size={12} className="text-[var(--teal)]" />{event.capacity} places</p>
+        )}
+        {!event.isPast && event.registered > 0 && (
           <div className="mt-4">
             <div className="flex items-center justify-between text-[11px] font-[500] text-[var(--light)] mb-1.5">
               <span>{event.registered} registered</span>
@@ -121,9 +125,9 @@ const MiniCalendar = ({ month, year, events: evts, onChangeMonth }: {
   return (
     <div className="bg-white rounded-[12px] border border-[var(--border-color)] shadow-[var(--shadow-card)] p-6">
       <div className="flex items-center justify-between mb-5">
-        <button onClick={() => onChangeMonth(-1)} className="w-8 h-8 rounded-lg hover:bg-[var(--bg)] flex items-center justify-center transition-colors"><ChevronLeft size={16} /></button>
+        <button aria-label="Previous month" onClick={() => onChangeMonth(-1)} className="w-8 h-8 rounded-lg hover:bg-[var(--bg)] flex items-center justify-center transition-colors"><ChevronLeft size={16} /></button>
         <span className="font-[700] text-[14px] text-[var(--dark)]">{months[month]} {year}</span>
-        <button onClick={() => onChangeMonth(1)} className="w-8 h-8 rounded-lg hover:bg-[var(--bg)] flex items-center justify-center transition-colors"><ChevronRight size={16} /></button>
+        <button aria-label="Next month" onClick={() => onChangeMonth(1)} className="w-8 h-8 rounded-lg hover:bg-[var(--bg)] flex items-center justify-center transition-colors"><ChevronRight size={16} /></button>
       </div>
       <div className="grid grid-cols-7 gap-1 text-center">
         {["S","M","T","W","T","F","S"].map((d, i) => (<span key={i} className="text-[10px] font-[600] text-[var(--light)] py-1.5 uppercase">{d}</span>))}
@@ -133,15 +137,16 @@ const MiniCalendar = ({ month, year, events: evts, onChangeMonth }: {
           const isToday = today.getDate() === day && today.getMonth() === month && today.getFullYear() === year;
           const hasEvent = eventDates.has(day);
           return (
-            <button key={day} className={`relative w-9 h-9 text-[12px] rounded-xl transition-all duration-200 ${isToday ? "bg-gradient-to-br from-[var(--teal)] to-[var(--teal-dark)] text-white font-[700] shadow-sm" : "text-[var(--dark)] hover:bg-[var(--bg)]"}`}>
+            <span key={day} className={`relative inline-flex items-center justify-center w-9 h-9 text-[12px] rounded-xl transition-all duration-200 ${isToday ? "bg-gradient-to-br from-[var(--teal)] to-[var(--teal-dark)] text-white font-[700] shadow-sm" : "text-[var(--dark)]"}`}>
               {day}
               {hasEvent && !isToday && <span className="absolute bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-[var(--teal)]" />}
-            </button>
+            </span>
           );
         })}
       </div>
       <div className="mt-6 pt-5 border-t border-[var(--border-color)]">
         <p className="text-[10px] font-[600] uppercase tracking-[0.08em] text-[var(--teal)] mb-3">Next Up</p>
+        {evts.every(e => e.isPast) && <p className="text-[12px] text-[var(--mid)]">Nothing scheduled yet.</p>}
         {evts.filter(e => !e.isPast).slice(0, 2).map(e => (
           <div key={e.id} className="flex items-center gap-3 py-2">
             <div className="w-2 h-2 rounded-full bg-[var(--teal)] flex-shrink-0" />
@@ -184,7 +189,7 @@ const Events = () => {
     return cleaned.map((e: any) => ({
       id: e.id,
       title: e.title,
-      type: 'medical' as const,
+      type: 'general' as const,
       date: e.event_date || e.created_at,
       time: e.event_date
         ? new Date(e.event_date).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
@@ -192,12 +197,14 @@ const Events = () => {
       venue: e.location || '',
       location: e.location || '',
       description: e.description || '',
-      capacity: e.capacity || 100,
+      capacity: e.capacity || 0,
       registered: 0,
       isPast: e.event_date ? new Date(e.event_date) < new Date() : false,
     }));
   }, [cmsEvents, eventsLoading, fallbackEvents]);
 
+  // One tab for each kind of event there is.
+  const types = useMemo(() => [...new Set(events.map((e) => e.type))], [events]);
   const [filter, setFilter] = useState<string>("all");
   const [selectedEvent, setSelectedEvent] = useState<AGSWSEvent | null>(null);
   const [calMonth, setCalMonth] = useState(new Date().getMonth());
@@ -211,7 +218,10 @@ const Events = () => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     window.lenis?.stop();
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setSelectedEvent(null); };
+    window.addEventListener('keydown', onKey);
     return () => {
+      window.removeEventListener('keydown', onKey);
       document.body.style.overflow = prev;
       window.lenis?.start();
     };
@@ -252,11 +262,11 @@ const Events = () => {
   return (
     <main id="main-content">
       <PageHero title="Events & Campaigns" label="Community" subtitle="Medical camps, school programmes, and community drives — happening near you in Kolkata." size="md" bgVariant="teal" />
-      <div className="bg-white border-b border-[var(--border-color)]">
-        <div className="max-w-[var(--container)] mx-auto px-[var(--container-px)] py-5 grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:justify-center sm:gap-8">
+      {upcoming.length + past.length > 0 && <div className="bg-white border-b border-[var(--border-color)]">
+        <div className="max-w-[var(--container)] mx-auto px-[var(--container-px)] py-5 flex justify-center gap-8 sm:flex sm:flex-wrap sm:justify-center sm:gap-8">
           {[
             { icon: Calendar, value: upcoming.length.toString(), label: "Upcoming" },
-            { icon: Users, value: "2,400+", label: "Attendees" },
+            ...sampleList([{ icon: Users, value: "2,400+", label: "Attendees" }]),
             { icon: Sparkles, value: past.length.toString(), label: "Completed" },
           ].map(({ icon: Icon, value, label }) => (
             <div key={label} className="flex flex-col items-center gap-1.5 text-center sm:flex-row sm:gap-3 sm:text-left">
@@ -268,27 +278,27 @@ const Events = () => {
             </div>
           ))}
         </div>
-      </div>
-      <div className="sticky top-[56px] z-30 bg-white/80 backdrop-blur-lg border-b border-[var(--border-color)]">
+      </div>}
+      {types.length > 1 && <div className="sticky top-[calc(var(--nav-h)+var(--bar-h,0px))] z-30 bg-white/80 backdrop-blur-lg border-b border-[var(--border-color)]">
         <div className="max-w-[var(--container)] mx-auto px-[var(--container-px)] py-3 flex gap-2 overflow-x-auto no-scrollbar [mask-image:linear-gradient(to_right,black_90%,transparent)] sm:[mask-image:none]">
-          {filterTypes.map(f => (
+          {["all", ...types].map(f => (
             <button key={f} onClick={() => setFilter(f)} className={`px-4 py-2 rounded-full text-[12px] font-[600] whitespace-nowrap transition-all duration-200 ${filter === f ? "bg-[var(--teal)] text-white shadow-[0_4px_12px_rgba(31,154,168,0.25)]" : "bg-[var(--bg)] text-[var(--mid)] border border-[var(--border-color)] hover:border-[var(--teal)] hover:text-[var(--teal)]"}`}>
               {f === "all" ? "All Events" : eventTypeLabels[f]}
             </button>
           ))}
         </div>
-      </div>
+      </div>}
       <section className="bg-[var(--bg)] py-12 lg:py-16">
         <div className="max-w-[var(--container)] mx-auto px-[var(--container-px)] grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-8">
           <div>
             <div className="flex items-center gap-2 mb-6">
               <span className="relative flex h-2 w-2"><span className="animate-ping absolute h-full w-full rounded-full bg-green-400 opacity-75" /><span className="relative rounded-full h-2 w-2 bg-green-500" /></span>
-              <span className="text-[11px] font-[600] text-[var(--teal)] uppercase tracking-[0.09em]">Upcoming Events</span>
+              <h2 className="text-[11px] font-[600] text-[var(--teal)] uppercase tracking-[0.09em] before:hidden">Upcoming Events</h2>
             </div>
             <div className="space-y-4">
               {upcoming.map((evt, i) => (<EventCard key={evt.id} event={evt} onClick={() => setSelectedEvent(evt)} index={i} />))}
-              {upcoming.length === 0 && (
-                <div className="text-center py-16"><Calendar size={40} className="text-[var(--border-color)] mx-auto mb-4" /><p className="text-[var(--mid)] text-[14px]">No upcoming events in this category.</p></div>
+              {!eventsLoading && upcoming.length === 0 && (
+                <EmptyState icon={Calendar} title="No upcoming events" text="New events are announced here and in our updates."><Link to="/updates" className="rounded-full border border-[var(--border-color)] bg-white px-6 py-2.5 text-[13px] font-[600] text-[var(--dark)]">Get updates</Link></EmptyState>
               )}
             </div>
             {past.length > 0 && (
@@ -296,7 +306,7 @@ const Events = () => {
                 <div className="flex items-end justify-between mb-5">
                   <div>
                     <p className="text-[10px] font-[700] uppercase tracking-[0.12em] text-[var(--light)] mb-1">Archive</p>
-                    <h3 className="text-[18px] font-[800] text-[var(--dark)] tracking-[-0.01em]">Past Events</h3>
+                    <h2 className="text-[18px] font-[800] text-[var(--dark)] tracking-[-0.01em] before:hidden">Past Events</h2>
                   </div>
                   <span className="text-[11px] text-[var(--light)] font-[500]">{past.length} completed</span>
                 </div>
@@ -325,6 +335,9 @@ const Events = () => {
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.96, opacity: 0, y: 10 }}
               transition={{ type: "spring", damping: 28, stiffness: 250 }}
+              role="dialog"
+              aria-modal="true"
+              aria-label={selectedEvent.title}
               className="bg-white rounded-[14px] w-full max-w-3xl max-h-[88vh] overflow-y-auto overscroll-contain shadow-[0_32px_80px_rgba(0,0,0,0.3)]"
               onClick={e => e.stopPropagation()}
             >
@@ -336,7 +349,7 @@ const Events = () => {
                     </span>
                     <h2 className="text-[24px] sm:text-[28px] font-[800] text-[var(--dark)] tracking-[-0.02em] leading-[1.15]">{selectedEvent.title}</h2>
                   </div>
-                  <button onClick={() => setSelectedEvent(null)} className="w-10 h-10 rounded-full bg-[var(--bg)] hover:bg-[var(--border-color)] flex items-center justify-center transition-colors flex-shrink-0"><X size={16} /></button>
+                  <button type="button" aria-label="Close" autoFocus onClick={() => setSelectedEvent(null)} className="w-10 h-10 rounded-full bg-[var(--bg)] hover:bg-[var(--border-color)] flex items-center justify-center transition-colors flex-shrink-0"><X size={16} /></button>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-7">
                   <div className="bg-[var(--bg)] rounded-2xl p-4">
@@ -351,11 +364,10 @@ const Events = () => {
                       <p className="text-[12px] text-[var(--mid)] mt-0.5">{selectedEvent.location}</p>
                     )}
                   </div>
-                  <div className="bg-[var(--bg)] rounded-2xl p-4">
-                    <p className="text-[10px] font-[700] uppercase tracking-[0.1em] text-[var(--light)] mb-1.5 flex items-center gap-1.5"><Users size={11} className="text-[var(--teal)]" /> Attendees</p>
+                  {selectedEvent.capacity > 0 && <div className="bg-[var(--bg)] rounded-2xl p-4">
+                    <p className="text-[10px] font-[700] uppercase tracking-[0.1em] text-[var(--light)] mb-1.5 flex items-center gap-1.5"><Users size={11} className="text-[var(--teal)]" /> Places</p>
                     <p className="text-[13px] font-[600] text-[var(--dark)] leading-snug">{selectedEvent.capacity}</p>
-                    <p className="text-[12px] text-[var(--mid)] mt-0.5">expected</p>
-                  </div>
+                  </div>}
                 </div>
                 <p className="text-[14.5px] text-[var(--mid)] leading-[1.75] mb-8 whitespace-pre-line">{selectedEvent.description}</p>
                 {selectedEvent.isPast ? (

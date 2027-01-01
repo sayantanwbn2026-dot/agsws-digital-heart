@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import type { Swiper as SwiperInstance } from "swiper";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay } from "swiper/modules";
 
@@ -10,6 +11,7 @@ import { Quote } from "lucide-react";
 
 const Testimonials = () => {
   const [activeIndex, setActiveIndex] = useState(0);
+  const slider = useRef<SwiperInstance | null>(null);
   const { data: cmsTestimonials } = useCMSList<any>('cms_testimonials', [], {
     orderBy: { column: 'sort_order' }
   });
@@ -21,6 +23,8 @@ const Testimonials = () => {
         initials: t.name?.split(' ').map((w: string) => w[0]).join('').slice(0, 2).toUpperCase() ?? 'AA',
       }))
     : staticTestimonials;
+
+  if (!testimonials.length) return null;
 
   return (
     <section className="bg-white section">
@@ -34,7 +38,8 @@ const Testimonials = () => {
           <Swiper
             modules={[Autoplay]}
             autoplay={{ delay: 5000, disableOnInteraction: false }}
-            loop
+            loop={testimonials.length > 1}
+            onSwiper={(swiper) => { slider.current = swiper; }}
             spaceBetween={40}
             onSlideChange={(swiper) => setActiveIndex(swiper.realIndex)}
             className="w-full relative"
@@ -62,11 +67,11 @@ const Testimonials = () => {
             ))}
           </Swiper>
 
-          <div className="mt-10 flex justify-center items-center gap-2 relative z-20">
+          {testimonials.length > 1 && <div className="mt-10 flex justify-center items-center gap-2 relative z-20">
             {testimonials.map((_, i) => (
               <button
                 key={i}
-                onClick={() => setActiveIndex(i)}
+                onClick={() => slider.current?.slideToLoop(i)}
                 className={`transition-all duration-300 rounded-full ${
                   activeIndex === i
                     ? "w-8 h-2 bg-[var(--teal)]"
@@ -75,7 +80,7 @@ const Testimonials = () => {
                 aria-label={`Go to slide ${i + 1}`}
               />
             ))}
-          </div>
+          </div>}
         </div>
       </div>
     </section>

@@ -57,28 +57,58 @@ These are not blockers for a prototype, but nothing that depends on them will wo
 
 ## Going live
 
-1. Remove `VITE_DEMO_MODE` (or set it to `false`). Nothing else about the demo
-   behaviour persists — it is build-time only.
-2. Set `VITE_SITE_URL` to the real domain.
-3. Add the Stripe and Resend secrets in Supabase, and set the admin credentials.
-4. Deploy the updated `send-email` function. It is the one piece of the monthly
-   work not yet live — receipts will not say "Monthly" or explain how to cancel
-   until it is deployed:
+The website deploys by itself on every push to `main`. The server side does not:
+do these steps once, in this order.
+
+1. **Vercel.** Make sure `VITE_DEMO_MODE` is absent or `false` for Production, and
+   set `VITE_SITE_URL` to the real domain. With `VITE_DEMO_MODE=true` the site shows
+   sample figures, skips Stripe and hides from search engines.
+
+2. **Supabase secrets** (Edge Functions → Secrets):
+
+   | Secret | Value |
+   |---|---|
+   | `SITE_URL` | The real domain, e.g. `https://agsws.org` |
+   | `ALLOWED_ORIGINS` | Optional. Other addresses a donor may return to, comma separated |
+   | `CMS_ADMIN_EMAIL`, `CMS_ADMIN_PASSWORD` | CMS login. Use a long, unique password |
+   | `CMS_TOKEN_SECRET` | A long random string that signs CMS sessions |
+   | `RESEND_API_KEY` | Sends the emails |
+   | `EMAIL_FROM` | e.g. `AGSWS <hello@agsws.org>`, on a domain verified in Resend |
+   | `CONTACT_PHONE` | Optional. Helpline shown in application emails |
+   | `STRIPE_ENV` | `sandbox` or `live` |
+   | `STRIPE_SANDBOX_API_KEY`, `STRIPE_LIVE_API_KEY` | Stripe secret keys |
+   | `PAYMENTS_SANDBOX_WEBHOOK_SECRET`, `PAYMENTS_LIVE_WEBHOOK_SECRET` | From step 5 |
+
+3. **Deploy all edge functions:**
 
    ```bash
    bunx supabase login
-   bunx supabase functions deploy send-email --project-ref bvdhqgaupyuqqsuxbtph
+   bunx supabase functions deploy --project-ref bvdhqgaupyuqqsuxbtph
    ```
 
-5. Create the Stripe webhook pointing at
-   `https://bvdhqgaupyuqqsuxbtph.supabase.co/functions/v1/payments-webhook`
-   (append `?env=live` for live mode) and subscribe it to:
-   `checkout.session.completed`, `checkout.session.expired`,
-   `payment_intent.payment_failed`, `invoice.paid`,
-   `customer.subscription.updated`, `customer.subscription.deleted`.
+4. **Then run the migrations** (after step 3, never before):
 
-6. Test a monthly donation with an Indian test card. Recurring charges on Indian
-   cards fall under RBI e-mandate rules, so verify in Stripe's sandbox first.
+   ```bash
+   bunx supabase link --project-ref bvdhqgaupyuqqsuxbtph
+   bunx supabase db push
+   ```
+
+5. **Stripe webhook.** Endpoint
+   `https://bvdhqgaupyuqqsuxbtph.supabase.co/functions/v1/payments-webhook`
+   (append `?env=live` for live mode). Events: `checkout.session.completed`,
+   `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`,
+   `checkout.session.expired`, `invoice.paid`, `customer.subscription.updated`,
+   `customer.subscription.deleted`.
+
+6. **Enter the real content in the CMS.** Figures, team, partners, testimonials,
+   phone and address stay hidden until they are entered. Delete any sample rows an
+   earlier migration added (Updates, Impact Zones).
+
+7. **Test** one single and one monthly donation in Stripe's sandbox. Recurring
+   charges on Indian cards fall under RBI e-mandate rules.
+
+Before GoldenAge Care is switched on: its form asks for an ID and a photograph but
+does not store them yet.
 
 ### Already applied to Supabase (project `bvdhqgaupyuqqsuxbtph`)
 

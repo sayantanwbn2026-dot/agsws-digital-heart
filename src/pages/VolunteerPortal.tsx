@@ -2,15 +2,19 @@ import { useRef, useState } from "react";
 import { useSEO } from "@/hooks/useSEO";
 import { motion, AnimatePresence } from "framer-motion";
 import { Search, Award, AlertCircle, ArrowRight, User, Lock, Loader2, X, Printer } from "lucide-react";
+import ModalPortal from "@/components/ui/ModalPortal";
 import PageHero from "@/components/layout/PageHero";
 import { useCMSSection } from "@/hooks/useCMSSection";
 import { dedupedJsonFetch } from "@/lib/request-dedupe";
 import { SITE_HOST } from "@/lib/site";
+import { useSiteContact } from "@/hooks/useSiteContact";
+
+const esc = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 const defaultVol = {
   card_heading: "Find Your Profile",
   card_subheading: "Enter your Volunteer ID from your welcome email",
-  input_placeholder: "e.g. VOL-2025-0042",
+  input_placeholder: "e.g. VOL-2026-0042",
   helper_text: "Use the ID issued to you by AGSWS (welcome email).",
   error_text: "Volunteer not registered. Check your welcome email for the correct ID or contact AGSWS.",
   cert_heading: "Request Certificate",
@@ -21,6 +25,7 @@ const defaultVol = {
 const VolunteerPortal = () => {
   useSEO("Volunteer Portal", "Track your AGSWS volunteer hours and request certificates.");
   const { data: cms } = useCMSSection<typeof defaultVol>('volunteer_portal', defaultVol);
+  const { email: contactEmail } = useSiteContact();
   const [volId, setVolId] = useState("");
   const [result, setResult] = useState<any>(null);
   const [error, setError] = useState(false);
@@ -102,7 +107,7 @@ const VolunteerPortal = () => {
   const printCertificate = () => {
     if (!certificate) return;
     const issued = new Date(certificate.issuedOn).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
-    const html = `<!doctype html><html><head><meta charset="utf-8"><title>Certificate · ${certificate.name}</title>
+    const html = `<!doctype html><html><head><meta charset="utf-8"><title>Certificate · ${esc(certificate.name)}</title>
       <style>
         @page { size: A4 landscape; margin: 0; }
         html,body{margin:0;padding:0;font-family:'Inter','Helvetica Neue',Arial,sans-serif;background:#f6f4ef;color:#1a2c3a}
@@ -127,20 +132,20 @@ const VolunteerPortal = () => {
       </style></head><body>
       <div class="cert">
         <div class="corner c1"></div><div class="corner c2"></div><div class="corner c3"></div><div class="corner c4"></div>
-        <div class="eyebrow">Akhil Garhmondal Social Welfare Society</div>
+        <div class="eyebrow">The Ascension Group Social Welfare Society</div>
         <h1>Certificate of Volunteer Service</h1>
         <p class="sub">This certificate is proudly presented to</p>
-        <div class="name">${certificate.name}</div>
-        <p class="body">In sincere recognition of dedicated service as a <strong>${certificate.role}</strong> with AGSWS since <strong>${certificate.since}</strong>, contributing <strong>${certificate.totalHours} hours</strong> across our community programmes in healthcare, education and elder care across West Bengal.</p>
+        <div class="name">${esc(certificate.name)}</div>
+        <p class="body">In sincere recognition of dedicated service as a <strong>${esc(certificate.role)}</strong> with AGSWS since <strong>${esc(certificate.since)}</strong>, contributing <strong>${esc(certificate.totalHours)} hours</strong> across our community programmes in healthcare, education and elder care across West Bengal.</p>
         <div class="pills">
-          <span class="pill">${certificate.totalHours} verified hours</span>
-          <span class="pill alt">Volunteer ID · ${certificate.ref}</span>
+          <span class="pill">${esc(certificate.totalHours)} verified hours</span>
+          <span class="pill alt">Volunteer ID · ${esc(certificate.ref)}</span>
         </div>
         <div class="meta">
           <div class="sig"><div class="line">Programme Director</div>AGSWS</div>
           <div class="sig"><div class="line">Issued On</div>${issued}</div>
         </div>
-        <div class="ref">Verify at ${SITE_HOST}/volunteer-portal · ${certificate.ref}</div>
+        <div class="ref">Verify at ${SITE_HOST}/volunteer-portal · ${esc(certificate.ref)}</div>
       </div>
       <script>window.onload=()=>setTimeout(()=>window.print(),300)</script>
       </body></html>`;
@@ -166,7 +171,7 @@ const VolunteerPortal = () => {
                 <User size={18} className="text-[var(--teal)]" />
               </div>
               <div>
-                <h3 className="text-[16px] font-[700] text-[var(--dark)] leading-tight">{cms.card_heading}</h3>
+                <h2 className="text-[16px] font-[700] text-[var(--dark)] leading-tight before:hidden">{cms.card_heading}</h2>
                 <p className="text-[11px] text-[var(--light)]">{cms.card_subheading}</p>
               </div>
             </div>
@@ -177,6 +182,7 @@ const VolunteerPortal = () => {
                   value={volId}
                   onChange={(e) => setVolId(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+                  aria-label="Volunteer ID"
                   placeholder={cms.input_placeholder}
                   className="w-full h-[48px] pl-11 pr-4 text-[14px] text-[var(--dark)] bg-[var(--bg)] border border-[var(--border-color)] rounded-[8px] outline-none focus:border-[var(--teal)] focus:ring-2 focus:ring-[var(--teal)]/10 transition-all placeholder:text-[var(--light)]"
                 />
@@ -209,7 +215,7 @@ const VolunteerPortal = () => {
               <div className="bg-white rounded-[12px] border border-[var(--border-color)] shadow-[var(--shadow-card)] overflow-hidden">
                 {/* Header */}
                 <div className="bg-gradient-to-r from-[var(--teal)] to-[var(--teal-dark)] p-6 flex items-center gap-4">
-                  <div className="w-14 h-14 rounded-full bg-white/20 flex items-center justify-center text-white font-[800] text-[20px]">{result.name[0]}</div>
+                  <div className="w-14 h-14 rounded-full bg-white/20 flex items-center justify-center text-white font-[800] text-[20px]">{result.name?.[0]}</div>
                   <div>
                     <p className="font-[700] text-[18px] text-white">{result.name}</p>
                     <span className="text-[11px] font-[600] text-white/70">{result.role} · Since {result.since} · {volId.toUpperCase()}</span>
@@ -224,7 +230,7 @@ const VolunteerPortal = () => {
                     <div className="flex h-2 rounded-full overflow-hidden mt-3 gap-0.5">
                       {Object.entries(result.categories).map(([key, val]: any) => {
                         const colors: Record<string, string> = { field: "bg-[var(--teal)]", medical: "bg-[var(--teal-dark)]", education: "bg-[var(--purple)]", admin: "bg-[var(--beige)]" };
-                        return <div key={key} className={`${colors[key]} h-full rounded-full`} style={{ width: `${(val / result.totalHours) * 100}%` }} />;
+                        return <div key={key} className={`${colors[key]} h-full rounded-full`} style={{ width: `${(val / (result.totalHours || 1)) * 100}%` }} />;
                       })}
                     </div>
                     <div className="flex gap-4 mt-3 flex-wrap">
@@ -241,7 +247,7 @@ const VolunteerPortal = () => {
                   </div>
 
                   {/* Activities */}
-                  <h4 className="font-[600] text-[13px] text-[var(--dark)] mb-3 uppercase tracking-[0.06em]">Recent Activities</h4>
+                  <h3 className="font-[600] text-[13px] text-[var(--dark)] mb-3 uppercase tracking-[0.06em]">Recent Activities</h3>
                   <div className="space-y-3 mb-6">
                     {result.activities.map((a: any, i: number) => (
                       <div key={i} className="flex gap-3 text-[13px] py-2 border-b border-[var(--border-color)] last:border-0">
@@ -276,7 +282,7 @@ const VolunteerPortal = () => {
       </section>
 
       {/* ── Certificate password modal ───────────────────────── */}
-      <AnimatePresence>
+      <ModalPortal><AnimatePresence>
         {certOpen && (
           <motion.div
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
@@ -286,6 +292,10 @@ const VolunteerPortal = () => {
             <motion.div
               initial={{ y: 16, opacity: 0, scale: 0.98 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: 10, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Request certificate"
+              onKeyDown={(e) => e.key === "Escape" && !certLoading && setCertOpen(false)}
               className="w-full max-w-[440px] bg-white rounded-[12px] shadow-2xl overflow-hidden"
             >
               <div className="bg-gradient-to-r from-[var(--teal)] to-[var(--teal-dark)] px-6 py-5 flex items-center gap-3">
@@ -304,11 +314,13 @@ const VolunteerPortal = () => {
               <div className="p-6">
                 {!certificate ? (
                   <>
-                    <label className="block text-[11px] uppercase tracking-[0.08em] font-[700] text-[var(--light)] mb-2">Certificate password</label>
+                    <label htmlFor="cert-password" className="block text-[11px] uppercase tracking-[0.08em] font-[700] text-[var(--light)] mb-2">Certificate password</label>
                     <div className="relative">
                       <Lock size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--light)]" />
                       <input
+                        id="cert-password"
                         type="password"
+                        autoComplete="off"
                         autoFocus
                         value={certPwd}
                         onChange={(e) => setCertPwd(e.target.value)}
@@ -332,7 +344,7 @@ const VolunteerPortal = () => {
                       {certLoading ? 'Verifying…' : 'Verify & Generate'}
                     </button>
                     <p className="text-[11px] text-[var(--light)] mt-3 text-center">
-                      Don't have a password? Email <a href="mailto:volunteers@agsws.org" className="text-[var(--teal)] font-[600]">volunteers@agsws.org</a>
+                      Don't have a password? Email <a href={`mailto:${contactEmail}`} className="text-[var(--teal)] font-[600]">{contactEmail}</a>
                     </p>
                   </>
                 ) : (
@@ -360,7 +372,7 @@ const VolunteerPortal = () => {
             </motion.div>
           </motion.div>
         )}
-      </AnimatePresence>
+      </AnimatePresence></ModalPortal>
     </main>
   );
 };

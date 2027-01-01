@@ -20,12 +20,12 @@
     --white:         #FFFFFF;
     --dark:          #1A1D2E;
     --mid:           #555555;
-    --light:         #888888;
+    --light:         #6B6B6B;
     --border-color:  #E8E8E8;
    
     /* Typography */
     --font:          'Inter', sans-serif;
-    --font-brand:    'Marcellus', Georgia, 'Times New Roman', serif;  /* the organisation's name only */
+    --font-brand:    'Marcellus', Georgia, 'Times New Roman', serif;  /* the organisation's name, its descriptor and the hero */
 
     /* Navbar height; --bar-h (announcement bar) is set by Navbar when it shows */
     --nav-h:         68px;

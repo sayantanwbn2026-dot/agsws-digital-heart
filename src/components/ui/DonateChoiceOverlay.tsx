@@ -86,7 +86,7 @@ const DonateChoiceOverlay = () => {
                       Choose Your Impact
                     </h2>
                     <p className="text-[13px] sm:text-[14px] text-[var(--mid)] mt-2 sm:mt-2.5 max-w-[360px] mx-auto leading-relaxed">
-                      100% of your donation directly reaches those who need it most.
+                      Pick the cause you would like to support.
                     </p>
                   </div>
 
@@ -186,7 +186,7 @@ const DonateChoiceOverlay = () => {
                         </div>
                         <div className="text-left flex-1">
                           <p className="text-[14px] font-[600] text-[var(--dark)]">GoldenAge Care — Enroll your parent</p>
-                          <p className="text-[12px] text-[var(--mid)]">24/7 helpline & hospital coordination</p>
+                          <p className="text-[12px] text-[var(--mid)]">Check-ins and hospital coordination</p>
                         </div>
                         <ArrowRight size={16} className="text-[var(--light)] group-hover:text-[var(--teal)] group-hover:translate-x-1 transition-all" />
                       </button>

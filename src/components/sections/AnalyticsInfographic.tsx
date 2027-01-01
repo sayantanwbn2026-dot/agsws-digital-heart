@@ -3,6 +3,7 @@ import { useRef } from "react";
 import CountUp from "react-countup";
 import { TrendingUp, Heart, GraduationCap, Users, Activity } from "lucide-react";
 import FadeInUp from "@/components/ui/FadeInUp";
+import { sample, sampleList } from "@/lib/sample-content";
 import { useCMSSection } from "@/hooks/useCMSSection";
 import { useGlobalStats } from "@/hooks/useGlobalStats";
 import KPIStatCard from "@/components/ui/KPIStatCard";
@@ -10,10 +11,11 @@ import KPIStatCard from "@/components/ui/KPIStatCard";
 const iconMap: Record<string, any> = { Heart, GraduationCap, Users, TrendingUp };
 
 const defaultData = {
-  section_badge: "Live Impact Analytics",
+  section_badge: "Impact Analytics",
   section_title: "Your Donations at Work",
-  section_subtitle: "Real-time visualization of how every rupee creates impact across Kolkata.",
-  chart_data: [
+  section_subtitle: "What donations have made possible across Kolkata.",
+  chart_title: sample("Monthly Impact — 2025", "Monthly Impact"),
+  chart_data: sampleList([
     { month: "Jan", medical: 45, education: 32 },
     { month: "Feb", medical: 52, education: 38 },
     { month: "Mar", medical: 61, education: 45 },
@@ -22,16 +24,16 @@ const defaultData = {
     { month: "Jun", medical: 85, education: 65 },
     { month: "Jul", medical: 78, education: 72 },
     { month: "Aug", medical: 92, education: 80 },
-  ],
-  donut_value: 78,
+  ]),
+  donut_value: sample(78, 0),
   donut_label: "Direct to Programs",
   donut_desc: "78p of every rupee goes directly to medical and education programs.",
-  sidebar_stats: [
+  sidebar_stats: sampleList([
     { label: "Patients", value: 2400, icon: "Heart", color: "var(--teal)" },
     { label: "Students", value: 850, icon: "GraduationCap", color: "var(--purple)" },
     { label: "Families", value: 1200, icon: "Users", color: "var(--yellow)" },
     { label: "Success %", value: 94, icon: "TrendingUp", color: "#16A34A" },
-  ],
+  ]),
 };
 
 const MiniDonut = ({ value, max, color, size = 56 }: { value: number; max: number; color: string; size?: number }) => {
@@ -71,7 +73,9 @@ const AnalyticsInfographic = () => {
   });
 
   const chartData = data.chart_data;
-  const maxVal = Math.max(...chartData.flatMap(d => [d.medical, d.education]));
+  if (!chartData?.length) return null;
+
+  const maxVal = Math.max(1, ...chartData.flatMap(d => [d.medical, d.education]));
 
   return (
     <section ref={sectionRef} className="relative bg-[var(--dark)] section overflow-hidden">
@@ -92,7 +96,7 @@ const AnalyticsInfographic = () => {
           <FadeInUp>
             <div className="bg-white/[0.04] backdrop-blur-sm rounded-[14px] border border-white/[0.06] p-8">
               <div className="flex items-center justify-between mb-6">
-                <h3 className="text-[16px] font-[600] text-white">Monthly Impact — 2025</h3>
+                <h3 className="text-[16px] font-[600] text-white">{data.chart_title}</h3>
                 <div className="flex items-center gap-4">
                   <span className="flex items-center gap-1.5 text-[11px] text-white/50"><span className="w-2.5 h-2.5 rounded-full bg-[var(--teal)]" />Medical</span>
                   <span className="flex items-center gap-1.5 text-[11px] text-white/50"><span className="w-2.5 h-2.5 rounded-full bg-[var(--purple)]" />Education</span>
@@ -123,7 +127,7 @@ const AnalyticsInfographic = () => {
           </FadeInUp>
 
           <div className="space-y-5">
-            <FadeInUp delay={0.1}>
+            {data.donut_value > 0 && <FadeInUp delay={0.1}>
               <div className="bg-white/[0.04] backdrop-blur-sm rounded-[12px] border border-white/[0.06] p-6">
                 <div className="flex items-center gap-4 mb-4">
                   <MiniDonut value={data.donut_value} max={100} color="var(--teal)" />
@@ -134,7 +138,7 @@ const AnalyticsInfographic = () => {
                 </div>
                 <p className="text-[12px] text-white/30 leading-[1.6]">{data.donut_desc}</p>
               </div>
-            </FadeInUp>
+            </FadeInUp>}
 
             <FadeInUp delay={0.15}>
               <div className="grid grid-cols-2 gap-4">

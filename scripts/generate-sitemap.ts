@@ -1,7 +1,7 @@
 import { writeFileSync } from "fs";
 import { resolve } from "path";
 
-const BASE_URL = process.env.SITE_URL || "https://agsws.org";
+const BASE_URL = (process.env.VITE_SITE_URL || process.env.SITE_URL || "https://agsws.org").replace(/\/+$/, "");
 
 interface SitemapEntry {
   path: string;
@@ -17,13 +17,14 @@ const entries: SitemapEntry[] = [
   { path: "/initiatives/education", changefreq: "monthly", priority: "0.8" },
   { path: "/donate/medical", changefreq: "weekly", priority: "0.9" },
   { path: "/donate/education", changefreq: "weekly", priority: "0.9" },
-  { path: "/register-parent", changefreq: "monthly", priority: "0.7" },
+  // Add "/register-parent" when GoldenAge Care is switched on.
   { path: "/apply", changefreq: "monthly", priority: "0.7" },
   { path: "/csr", changefreq: "monthly", priority: "0.7" },
   { path: "/volunteer-portal", changefreq: "monthly", priority: "0.7" },
   { path: "/donor-wall", changefreq: "weekly", priority: "0.6" },
   { path: "/impact", changefreq: "monthly", priority: "0.7" },
   { path: "/transparency", changefreq: "monthly", priority: "0.6" },
+  { path: "/members", changefreq: "monthly", priority: "0.5" },
   { path: "/events", changefreq: "weekly", priority: "0.7" },
   { path: "/gallery", changefreq: "weekly", priority: "0.6" },
   { path: "/blog", changefreq: "weekly", priority: "0.8" },
@@ -31,8 +32,6 @@ const entries: SitemapEntry[] = [
   { path: "/resources", changefreq: "monthly", priority: "0.6" },
   { path: "/faq", changefreq: "monthly", priority: "0.7" },
   { path: "/contact", changefreq: "monthly", priority: "0.6" },
-  { path: "/track-donation", changefreq: "monthly", priority: "0.4" },
-  { path: "/track", changefreq: "monthly", priority: "0.4" },
   { path: "/privacy", changefreq: "yearly", priority: "0.3" },
   { path: "/terms", changefreq: "yearly", priority: "0.3" },
   { path: "/refund", changefreq: "yearly", priority: "0.3" },

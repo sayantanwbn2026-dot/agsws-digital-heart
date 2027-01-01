@@ -1,16 +1,17 @@
 import { ShieldCheck, FileText, Lock, BarChart3 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
+import { sample } from "@/lib/sample-content";
 import { useCMSSection } from "@/hooks/useCMSSection";
 
 const iconMap: Record<string, any> = { ShieldCheck, FileText, Lock, BarChart3 };
 
 const defaultData = {
   items: [
-    { icon: "ShieldCheck", title: "Verified NGO", desc: "Registered under the West Bengal Societies Registration Act." },
-    { icon: "FileText", title: "Direct Impact", desc: "78% of donations go straight to medical and education programs." },
-    { icon: "Lock", title: "Secure Payments", desc: "SSL-encrypted Stripe checkout. Cards, UPI, and netbanking accepted." },
-    { icon: "BarChart3", title: "Full Transparency", desc: "Annual financial reports publicly available in Resources.", link: "/transparency" },
+    { icon: "ShieldCheck", title: sample("Verified NGO", "Local Organisation"), desc: sample("Registered under the West Bengal Societies Registration Act.", "The Ascension Group Social Welfare Society, based in Kolkata.") },
+    { icon: "FileText", title: "Focused Giving", desc: "Donations support medical aid and education for families in Kolkata." },
+    { icon: "Lock", title: "Secure Payments", desc: "Donations go through Stripe's encrypted checkout." },
+    { icon: "BarChart3", title: "Transparency", desc: "How we handle donations, and the reports we publish.", link: "/transparency" },
   ],
 };
 
@@ -25,6 +26,7 @@ const TrustBand = () => {
       }} />
 
       <div className="max-w-[var(--container)] mx-auto px-[var(--container-px)] relative z-10">
+        <h2 className="sr-only">Why you can trust us</h2>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
           {data.items.map((item: any, i: number) => {
             const Icon = iconMap[item.icon] || ShieldCheck;
@@ -39,11 +41,11 @@ const TrustBand = () => {
                 <div className="w-12 h-12 rounded-2xl bg-white/[0.1] flex items-center justify-center mb-4">
                   <Icon size={24} className="text-[var(--yellow)]" />
                 </div>
-                <h4 className="font-[700] text-[14px] text-white mb-2">{item.title}</h4>
+                <h3 className="font-[700] text-[14px] text-white mb-2">{item.title}</h3>
                 <p className="text-[12px] text-white/70 leading-relaxed max-w-[200px]">{item.desc}</p>
                 {item.link && (
                   <Link to={item.link} className="text-link text-[var(--yellow)] text-[11px] font-[600] mt-3 inline-block">
-                    View Report <span className="link-arrow">→</span>
+                    Learn more <span className="link-arrow">→</span>
                   </Link>
                 )}
               </motion.div>

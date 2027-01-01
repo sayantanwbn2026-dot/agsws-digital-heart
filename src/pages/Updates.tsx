@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { useSEO } from "@/hooks/useSEO";
-import { supabase } from "@/integrations/supabase/client";
 import { updates, updateCategoryColors } from "@/data/updates";
 import { useVisibleContent } from "@/hooks/useFeatureFlags";
 import FadeInUp from "@/components/ui/FadeInUp";
 import { Mail, Phone, CheckCircle } from "lucide-react";
 import toast from "react-hot-toast";
 import PageHero from "@/components/layout/PageHero";
+import { realValue, sample } from "@/lib/sample-content";
+import { subscribeNewsletter } from "@/lib/public-submit";
 import { useCMSList } from "@/hooks/useCMSList";
 import { useCMSSection } from "@/hooks/useCMSSection";
 
@@ -24,14 +25,14 @@ interface UpdatesPageContent {
 }
 
 const updatesPageFallback: UpdatesPageContent = {
-  email_heading: "Monthly Impact Letter",
-  email_subtitle: "One email a month. Real stories. Real numbers. Zero spam.",
-  email_perks: ["Monthly impact summary","New campaign launches","Beneficiary success stories","Volunteer opportunities"],
-  subscribers_label: "500+ subscribers",
+  email_heading: "Email Updates",
+  email_subtitle: "News and stories from our work, by email.",
+  email_perks: ["Stories from the field","New campaign launches","Volunteer opportunities"],
+  subscribers_label: sample("500+ subscribers", "You can unsubscribe at any time."),
   whatsapp_heading: "WhatsApp Field Updates",
-  whatsapp_subtitle: "Short, real updates from the field — 2–3 times a month. No spam, ever.",
-  whatsapp_perks: ["Field photos and stories","Emergency support alerts","Event announcements"],
-  whatsapp_phone: "+919876543210",
+  whatsapp_subtitle: "Short updates from the field, sent to your phone.",
+  whatsapp_perks: ["Field photos and stories","Urgent appeals","Event announcements"],
+  whatsapp_phone: sample("+919876543210", ""),
   recent_label: "Recent Updates",
   recent_heading: "From the Field",
 };
@@ -40,7 +41,6 @@ const Updates = () => {
   useSEO("Stay Updated", "Subscribe to AGSWS field updates, impact stories, and campaign news.");
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
   const { data: copy } = useCMSSection<UpdatesPageContent>("updates_page", updatesPageFallback);
   const normalizePerks = (arr: any[]): string[] =>
     (arr || []).map((p: any) => (typeof p === "string" ? p : p?.value)).filter(Boolean);
@@ -64,14 +64,8 @@ const Updates = () => {
     if (!email || subscribing) return;
     setSubscribing(true);
     try {
-      const { error } = await (supabase.from('newsletter_subscriptions' as any) as any)
-        .insert({ email, name: name || null, source: 'updates-page' });
-      if (error && (error as any).code !== '23505') throw error;
-      // Fire-and-forget welcome email
-      supabase.functions.invoke('send-email', {
-        body: { type: 'newsletter-welcome', to: email, data: { name } },
-      }).catch(err => console.error('[newsletter welcome]', err));
-      toast.success("Subscribed! Check your inbox for a confirmation.");
+      await subscribeNewsletter({ email, name: name || null, source: 'updates-page' });
+      toast.success("You are subscribed. Thank you!");
       setEmail(""); setName("");
     } catch (err: any) {
       toast.error(err?.message || "Subscription failed. Try again.");
@@ -80,23 +74,19 @@ const Updates = () => {
     }
   };
 
-  const handleWhatsApp = () => {
-    if (!phone) return;
-    const wa = (copy.whatsapp_phone || "+919876543210").replace(/[^0-9]/g, "");
-    window.open(`https://wa.me/${wa}?text=${encodeURIComponent("Subscribe to AGSWS Updates")}`, "_blank");
-  };
+  const whatsapp = realValue(copy.whatsapp_phone).replace(/[^0-9]/g, "");
 
   return (
     <main id="main-content">
       <PageHero title="Stay Updated" size="sm" breadcrumb={[{ label: "Home", href: "/" }, { label: "Updates" }]} />
 
       <section className="bg-[var(--bg)] py-16">
-        <div className="max-w-[1200px] mx-auto px-6 grid grid-cols-1 md:grid-cols-2 gap-5 lg:gap-8">
+        <div className={`mx-auto px-6 grid grid-cols-1 gap-5 lg:gap-8 ${whatsapp ? "max-w-[1200px] md:grid-cols-2" : "max-w-[620px]"}`}>
           {/* Email */}
           <FadeInUp>
             <div className="global-card h-full">
               <Mail size={40} className="text-[var(--teal)] mb-4" />
-              <h3 className="heading-3 text-[var(--dark)] mb-2">{copy.email_heading}</h3>
+              <h2 className="heading-3 text-[var(--dark)] mb-2">{copy.email_heading}</h2>
               <p className="text-sm text-[var(--mid)] mb-4">{copy.email_subtitle}</p>
               <ul className="space-y-2 mb-6">
                 {emailPerks.map(item => (
@@ -106,8 +96,8 @@ const Updates = () => {
                 ))}
               </ul>
               <form onSubmit={handleEmailSub} className="space-y-3">
-                <input value={name} onChange={e => setName(e.target.value)} placeholder="Your name" className="no-float" />
-                <input value={email} onChange={e => setEmail(e.target.value)} type="email" placeholder="Email address" required className="no-float" />
+                <input aria-label="Your name" autoComplete="name" maxLength={120} value={name} onChange={e => setName(e.target.value)} placeholder="Your name" className="no-float" />
+                <input aria-label="Email address" autoComplete="email" maxLength={254} value={email} onChange={e => setEmail(e.target.value)} type="email" placeholder="Email address" required className="no-float" />
                 <button type="submit" disabled={subscribing} className="w-full bg-[var(--yellow)] text-[var(--dark)] font-semibold py-2.5 rounded-full text-sm hover:shadow-[var(--shadow-yellow)] transition-shadow disabled:opacity-60">{subscribing ? "Subscribing…" : "Subscribe →"}</button>
               </form>
               <p className="text-[11px] text-[var(--light)] mt-3 text-center">{copy.subscribers_label}</p>
@@ -115,12 +105,12 @@ const Updates = () => {
           </FadeInUp>
 
           {/* WhatsApp */}
-          <FadeInUp delay={0.1}>
+          {whatsapp && <FadeInUp delay={0.1}>
             <div className="global-card h-full">
               <div className="w-10 h-10 rounded-full bg-[#25D366] flex items-center justify-center mb-4">
                 <Phone size={20} className="text-white" />
               </div>
-              <h3 className="heading-3 text-[var(--dark)] mb-2">{copy.whatsapp_heading}</h3>
+              <h2 className="heading-3 text-[var(--dark)] mb-2">{copy.whatsapp_heading}</h2>
               <p className="text-sm text-[var(--mid)] mb-4">{copy.whatsapp_subtitle}</p>
               <ul className="space-y-2 mb-6">
                 {whatsappPerks.map(item => (
@@ -129,21 +119,15 @@ const Updates = () => {
                   </li>
                 ))}
               </ul>
-              <div className="space-y-3">
-                <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-[var(--light)] font-medium z-10">+91</span>
-                  <input value={phone} onChange={e => setPhone(e.target.value)} placeholder="98765 43210" className="!pl-12 no-float" />
-                </div>
-                <button onClick={handleWhatsApp} className="w-full bg-[#25D366] text-white font-semibold py-2.5 rounded-full text-sm hover:bg-[#20BA5B] transition-colors">Join on WhatsApp →</button>
-              </div>
-              <p className="text-[11px] text-[var(--light)] mt-3">We use WhatsApp broadcasts — your number stays private.</p>
+              <a href={`https://wa.me/${whatsapp}?text=${encodeURIComponent("Subscribe to AGSWS Updates")}`} target="_blank" rel="noopener noreferrer" className="block w-full rounded-full bg-[#128C4B] py-2.5 text-center text-sm font-semibold text-white transition-colors hover:bg-[#0F7A41]">Join on WhatsApp →</a>
+              <p className="text-[11px] text-[var(--light)] mt-3">Opens WhatsApp with a message ready to send.</p>
             </div>
-          </FadeInUp>
+          </FadeInUp>}
         </div>
       </section>
 
       {/* Recent Updates */}
-      <section className="bg-[var(--white)] py-16">
+      {list.length > 0 && <section className="bg-[var(--white)] py-16">
         <div className="max-w-[800px] mx-auto px-6">
           <FadeInUp>
             <span className="label">{copy.recent_label}</span>
@@ -157,14 +141,14 @@ const Updates = () => {
                     <span className="text-xs text-[var(--light)]">{new Date(u.date).toLocaleDateString("en-IN", { month: "short", day: "numeric", year: "numeric" })}</span>
                     <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full text-white ${updateCategoryColors[u.category as keyof typeof updateCategoryColors] || "bg-teal"}`}>{u.category}</span>
                   </div>
-                  <h4 className="font-semibold text-[var(--dark)] mb-1">{u.title}</h4>
+                  <h3 className="font-semibold text-[var(--dark)] mb-1">{u.title}</h3>
                   <p className="text-sm text-[var(--mid)] line-clamp-2">{u.excerpt}</p>
                 </div>
               </FadeInUp>
             ))}
           </div>
         </div>
-      </section>
+      </section>}
     </main>
   );
 };

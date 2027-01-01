@@ -8,6 +8,10 @@ import { useCMSSection } from "@/hooks/useCMSSection";
 import { useCMSData } from "@/hooks/useCMSData";
 import { useGlobalStats } from "@/hooks/useGlobalStats";
 import { isValidEmail, normalizeEmail } from "@/lib/validation";
+import { sampleList } from "@/lib/sample-content";
+import { subscribeNewsletter } from "@/lib/public-submit";
+import { telHref, useSiteContact } from "@/hooks/useSiteContact";
+import { useBrand } from "@/hooks/useBrand";
 import KPIStatCard from "@/components/ui/KPIStatCard";
 
 const SOCIAL_ICONS: Record<string, typeof Facebook> = {
@@ -26,9 +30,9 @@ interface FooterContent {
 }
 
 const DEFAULT_CONTENT: FooterContent = {
-  brand_tagline: "Serving families across Kolkata with medical aid, education, and emergency care since 2020.",
+  brand_tagline: "Serving families across Kolkata with medical aid and education.",
   newsletter_heading: "Stay Connected",
-  newsletter_subtitle: "Get quarterly impact reports and field stories.",
+  newsletter_subtitle: "News and stories from our work, by email.",
   copyright_suffix: "Built with",
   explore_links: [
     { label: "Home", path: "/" }, { label: "About Us", path: "/about" },
@@ -42,10 +46,10 @@ const DEFAULT_CONTENT: FooterContent = {
     { label: "CSR Partnership", path: "/csr" }, { label: "Donor Wall", path: "/donor-wall" },
     { label: "Apply for Support", path: "/apply" }, { label: "Transparency", path: "/transparency" },
   ],
-  impact_stats: [
+  impact_stats: sampleList([
     { value: "2,400+", label: "Patients Aided" }, { value: "850+", label: "Students Sponsored" },
     { value: "120+", label: "Families Registered" }, { value: "₹48L+", label: "Funds Deployed" },
-  ],
+  ]),
   legal_links: [
     { label: "Privacy Policy", path: "/privacy" }, { label: "Terms of Use", path: "/terms" },
     { label: "Refund Policy", path: "/refund" },
@@ -83,6 +87,8 @@ const Footer = () => {
 
   const { data: footerCMS } = useCMSSection<FooterContent>("footer", {});
   const { data: site } = useCMSData<any>("cms_site_settings", {});
+  const contact = useSiteContact();
+  const brand = useBrand();
   const goldenAgeEnabled = useGoldenAgeEnabled();
   const { stats: globalStats } = useGlobalStats();
 
@@ -118,10 +124,11 @@ const Footer = () => {
   ].filter(s => s.url);
 
   const contactItems = [
-    site.contact_address && { icon: MapPin, text: site.contact_address },
-    site.contact_phone && { icon: Phone, text: site.contact_phone },
-    site.contact_email && { icon: Mail, text: site.contact_email },
-  ].filter(Boolean) as { icon: typeof MapPin; text: string }[];
+    { icon: MapPin, text: contact.address, href: undefined },
+    { icon: Phone, text: contact.phone, href: telHref(contact.phone) },
+    { icon: Mail, text: contact.email, href: `mailto:${contact.email}` },
+  ].filter((item) => item.text);
+  const hasImpact = (c.impact_stats?.length ?? 0) > 0;
 
   const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -133,16 +140,8 @@ const Footer = () => {
     }
     setSubmitting(true);
     try {
-      const { supabase } = await import("@/integrations/supabase/client");
-      const { error } = await (supabase.from('newsletter_subscriptions' as any) as any)
-        .insert({ email: cleanEmail, source: 'footer' });
-      // 23505 = unique_violation → already subscribed; treat as success.
-      if (error && (error as any).code !== '23505') throw error;
-      const alreadySubscribed = !!error && (error as any).code === '23505';
-      supabase.functions.invoke('send-email', {
-        body: { type: 'newsletter-welcome', to: cleanEmail, data: {} },
-      }).catch(err => console.error('[newsletter welcome]', err));
-      toast.success(alreadySubscribed ? "You're already subscribed — thanks!" : "Subscribed! Check your inbox.");
+      await subscribeNewsletter({ email: cleanEmail, source: "footer" });
+      toast.success("You are subscribed. Thank you!");
       setEmail("");
     } catch (err: any) {
       toast.error(err?.message || "Subscription failed. Try again.");
@@ -152,7 +151,7 @@ const Footer = () => {
   };
 
   return (
-    <footer ref={ref} className="relative bg-[hsl(187,68%,5%)] text-white overflow-hidden">
+    <footer ref={ref} className="relative bg-[hsl(187,68%,5%)] text-white overflow-hidden max-lg:shadow-[0_100px_0_hsl(187,68%,5%)]">
       <div className="absolute top-0 left-[20%] w-[500px] h-[500px] bg-[hsl(var(--primary))]/[0.04] rounded-full blur-[150px] pointer-events-none" />
       <div className="absolute bottom-0 right-[10%] w-[400px] h-[400px] bg-[hsl(var(--accent))]/[0.03] rounded-full blur-[120px] pointer-events-none" />
 
@@ -163,15 +162,15 @@ const Footer = () => {
       >
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-8 sm:py-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-5 sm:gap-6">
           <div>
-            <h3 className="text-lg font-bold text-white">{c.newsletter_heading}</h3>
-            <p className="text-sm text-white/50 mt-1">{c.newsletter_subtitle}</p>
+            <h2 className="text-lg font-bold text-white before:hidden">{c.newsletter_heading}</h2>
+            <p className="text-sm text-white/65 mt-1">{c.newsletter_subtitle}</p>
           </div>
           <form onSubmit={handleSubscribe} className="flex w-full pr-16 md:pr-0 md:w-auto">
             <input
               type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
               aria-label="Your email address for the newsletter"
               placeholder="Your email address"
-              className="flex-1 md:w-[280px] bg-white/[0.06] border border-white/[0.1] rounded-l-xl px-4 py-3 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-[hsl(var(--primary))]/40 transition-colors"
+              className="flex-1 md:w-[280px] rounded-l-xl px-4 py-3 text-sm focus:outline-none focus:border-[hsl(var(--primary))]/40 transition-colors"
             />
             <button type="submit" disabled={submitting}
               className="bg-[hsl(var(--primary))] hover:bg-[hsl(187,70%,34%)] text-white px-6 py-3 rounded-r-xl text-sm font-semibold transition-colors whitespace-nowrap disabled:opacity-60"
@@ -187,13 +186,13 @@ const Footer = () => {
           {/* Brand */}
           <motion.div
             initial={{ opacity: 0, y: 20 }} animate={inView ? { opacity: 1, y: 0 } : {}}
-            transition={{ delay: 0.1, duration: 0.5 }} className="lg:col-span-4"
+            transition={{ delay: 0.1, duration: 0.5 }} className={hasImpact ? "lg:col-span-4" : "lg:col-span-6"}
           >
             <div className="flex flex-col gap-0.5 mb-5">
-              <span className="text-xl font-extrabold tracking-tight text-white">{site.site_name || "AGSWS"}</span>
-              <span className="text-[9px] uppercase tracking-[0.2em] text-white/40 font-medium">Social Welfare Society</span>
+              <span className="text-[20px] uppercase tracking-[0.08em] leading-none text-white" style={{ fontFamily: "var(--font-brand)" }}>{brand.name}</span>
+              {brand.descriptor && <span className="mt-2 text-[11px] uppercase tracking-[0.14em] leading-none text-white/65" style={{ fontFamily: "var(--font-brand)" }}>{brand.descriptor}</span>}
             </div>
-            <p className="text-sm text-white/50 leading-relaxed max-w-[260px] mb-6">
+            <p className="text-sm text-white/65 leading-relaxed max-w-[260px] mb-6">
               {site.footer_tagline || c.brand_tagline}
             </p>
             {socials.length > 0 && (
@@ -207,9 +206,9 @@ const Footer = () => {
             {contactItems.length > 0 && (
               <div className="space-y-3">
                 {contactItems.map(item => (
-                  <div key={item.text} className="flex items-center gap-3 text-[13px] text-white/50">
+                  <div key={item.text} className="flex items-center gap-3 text-[13px] text-white/65">
                     <item.icon size={14} className="text-white/30 flex-shrink-0" />
-                    <span>{item.text}</span>
+                    {item.href ? <a href={item.href} className="break-words hover:text-white transition-colors">{item.text}</a> : <span>{item.text}</span>}
                   </div>
                 ))}
               </div>
@@ -221,7 +220,7 @@ const Footer = () => {
             initial={{ opacity: 0, y: 20 }} animate={inView ? { opacity: 1, y: 0 } : {}}
             transition={{ delay: 0.2, duration: 0.5 }} className="lg:col-span-3"
           >
-            <h4 className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[hsl(var(--accent))] mb-6">Explore</h4>
+            <h2 className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[hsl(var(--accent))] mb-6 before:hidden">Explore</h2>
             <div className="flex flex-col gap-3">
               {c.explore_links!.map(({ label, path }) => (
                 <FooterLink key={path + label} to={path}>{label}</FooterLink>
@@ -234,7 +233,7 @@ const Footer = () => {
             initial={{ opacity: 0, y: 20 }} animate={inView ? { opacity: 1, y: 0 } : {}}
             transition={{ delay: 0.3, duration: 0.5 }} className="lg:col-span-3"
           >
-            <h4 className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[hsl(var(--accent))] mb-6">Get Involved</h4>
+            <h2 className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[hsl(var(--accent))] mb-6 before:hidden">Get Involved</h2>
             <div className="flex flex-col gap-3">
               {c.involved_links!.map(({ label, path }) => (
                 <FooterLink key={path + label} to={path}>{label}</FooterLink>
@@ -243,11 +242,11 @@ const Footer = () => {
           </motion.div>
 
           {/* Impact */}
-          <motion.div
+          {hasImpact && <motion.div
             initial={{ opacity: 0, y: 20 }} animate={inView ? { opacity: 1, y: 0 } : {}}
             transition={{ delay: 0.4, duration: 0.5 }} className="lg:col-span-2"
           >
-            <h4 className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[hsl(var(--accent))] mb-6">Impact</h4>
+            <h2 className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[hsl(var(--accent))] mb-6 before:hidden">Impact</h2>
             <div className="space-y-5">
               {c.impact_stats!.map((stat, i) => (
                 <KPIStatCard
@@ -259,18 +258,18 @@ const Footer = () => {
                 />
               ))}
             </div>
-          </motion.div>
+          </motion.div>}
         </div>
       </div>
 
       <div className="relative z-10 border-t border-white/[0.06]">
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-5 flex flex-col md:flex-row justify-between items-center gap-3 sm:gap-4 text-center md:text-left">
-          <p className="text-[11px] text-white/40 flex items-center gap-1.5">
+          <p className="text-[11px] text-white/60 flex items-center gap-1.5">
             © {new Date().getFullYear()} {site.site_name || "AGSWS"}. {c.copyright_suffix} <Heart size={10} className="text-red-400" /> in Kolkata.
           </p>
           <div className="flex gap-6">
             {c.legal_links!.map(({ label, path }) => (
-              <Link key={path + label} to={path} className="text-[11px] text-white/40 hover:text-white/70 transition-colors">
+              <Link key={path + label} to={path} className="text-[11px] text-white/60 hover:text-white/70 transition-colors">
                 {label}
               </Link>
             ))}

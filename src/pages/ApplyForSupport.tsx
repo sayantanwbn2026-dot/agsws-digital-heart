@@ -1,13 +1,16 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+import { Children, cloneElement, isValidElement, useState, useRef, useEffect, useCallback, useId } from "react";
+import { Link } from "react-router-dom";
 import { useSEO } from "@/hooks/useSEO";
 import { motion, AnimatePresence } from "framer-motion";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Heart, GraduationCap, CheckCircle, Phone, ArrowRight, Upload, X, FileText, Mail, Clock, RefreshCw, AlertCircle, Loader2 } from "lucide-react";
+import { Heart, GraduationCap, CheckCircle, Phone, ArrowRight, Upload, X, FileText, Mail, RefreshCw, AlertCircle, Loader2 } from "lucide-react";
 import PageHero from "@/components/layout/PageHero";
 import FadeInUp from "@/components/ui/FadeInUp";
-import { supabase } from "@/integrations/supabase/client";
+import { submitApplication as sendApplication } from "@/lib/public-submit";
+import { isValidIndianPhone } from "@/lib/validation";
+import { telHref, useSiteContact } from "@/hooks/useSiteContact";
 import toast from "react-hot-toast";
 
 const medicalSchema = z.object({
@@ -18,7 +21,7 @@ const medicalSchema = z.object({
   income: z.string().min(1, "Required"),
   address: z.string().min(5, "Required"),
   contactName: z.string().optional(),
-  phone: z.string().min(10, "Valid phone required"),
+  phone: z.string().refine(isValidIndianPhone, "Enter a 10-digit mobile number"),
   email: z.string().email("Valid email required"),
 });
 
@@ -33,7 +36,7 @@ const educationSchema = z.object({
   needUniform: z.boolean().default(false),
   needExamFees: z.boolean().default(false),
   parentName: z.string().min(2, "Required"),
-  parentPhone: z.string().min(10, "Valid phone required"),
+  parentPhone: z.string().refine(isValidIndianPhone, "Enter a 10-digit mobile number"),
   parentEmail: z.string().email("Valid email required"),
   income: z.string().min(1, "Required"),
   reason: z.string().max(300).optional(),
@@ -47,13 +50,20 @@ const MAX_FILES = 5;
 
 const formatBytes = (b: number) => b < 1024 * 1024 ? `${(b / 1024).toFixed(0)} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`;
 
-const FormField = ({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) => (
-  <div>
-    <label className="text-[12px] font-[600] text-[var(--dark)] mb-2 block uppercase tracking-[0.06em]">{label}</label>
-    {children}
-    {error && <p className="text-[12px] text-[#DC2626] mt-1">{error}</p>}
-  </div>
-);
+const FormField = ({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) => {
+  const id = useId();
+  // Ties the label and the error to the control, for screen readers and for taps on the label.
+  const control = Children.only(children);
+  return (
+    <div>
+      <label htmlFor={id} className="text-[12px] font-[600] text-[var(--dark)] mb-2 block uppercase tracking-[0.06em]">{label}</label>
+      {isValidElement<Record<string, unknown>>(control)
+        ? cloneElement(control, { id, "aria-invalid": error ? true : undefined, "aria-describedby": error ? `${id}-error` : undefined })
+        : control}
+      {error && <p id={`${id}-error`} role="alert" className="text-[12px] text-[#DC2626] mt-1">{error}</p>}
+    </div>
+  );
+};
 
 type UploadStatus = 'idle' | 'uploading' | 'done' | 'error';
 type Attachment = {
@@ -120,13 +130,14 @@ const DocumentUploader = ({
 
   return (
     <div>
-      <label className="text-[12px] font-[600] text-[var(--dark)] mb-2 block uppercase tracking-[0.06em]">Supporting Documents <span className="text-[var(--light)] normal-case tracking-normal font-[400]">(optional)</span></label>
-      <div
+      <p className="text-[12px] font-[600] text-[var(--dark)] mb-2 block uppercase tracking-[0.06em]">Supporting Documents <span className="text-[var(--light)] normal-case tracking-normal font-[400]">(optional)</span></p>
+      <button
+        type="button"
         onClick={() => inputRef.current?.click()}
         onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
         onDragLeave={() => setDragOver(false)}
         onDrop={(e) => { e.preventDefault(); setDragOver(false); handleAdd(e.dataTransfer.files); }}
-        className={`cursor-pointer rounded-[var(--radius-xl)] border-2 border-dashed transition-all p-6 text-center ${dragOver ? 'scale-[1.01]' : ''}`}
+        className={`block w-full cursor-pointer rounded-[var(--radius-xl)] border-2 border-dashed transition-all p-6 text-center ${dragOver ? 'scale-[1.01]' : ''}`}
         style={{
           borderColor: dragOver ? accentColor : files.length ? accentColor + '55' : 'var(--border-color)',
           background: dragOver ? `color-mix(in srgb, ${accentColor} 6%, white)` : 'color-mix(in srgb, var(--bg) 40%, transparent)',
@@ -138,15 +149,17 @@ const DocumentUploader = ({
         <p className="text-[13px] font-[600] text-[var(--dark)] mb-1">{dragOver ? 'Drop to upload' : 'Click or drop files to upload'}</p>
         <p className="text-[11px] text-[var(--light)]">{helperText}</p>
         <p className="text-[11px] text-[var(--light)] mt-1">PDF, JPG, PNG, WEBP · max 5 MB each · up to {MAX_FILES} files</p>
-        <input
-          ref={inputRef}
-          type="file"
-          multiple
-          accept={ALLOWED_TYPES.join(',')}
-          className="hidden"
-          onChange={(e) => handleAdd(e.target.files)}
-        />
-      </div>
+      </button>
+      <input
+        ref={inputRef}
+        type="file"
+        tabIndex={-1}
+        aria-label="Supporting documents"
+        multiple
+        accept={ALLOWED_TYPES.join(',')}
+        className="hidden"
+        onChange={(e) => handleAdd(e.target.files)}
+      />
       {files.length > 0 && (
         <ul className="mt-3 space-y-2">
           {files.map((a) => (
@@ -216,6 +229,7 @@ const uploadOne = (a: Attachment, refKey: string, onProgress: (pct: number) => v
 
 const ApplyForSupport = () => {
   useSEO("Apply for Support", "Apply for AGSWS medical or education support. Free and confidential.");
+  const { phone } = useSiteContact();
   const [activeForm, setActiveForm] = useState<"medical" | "education" | null>(null);
   const [submitted, setSubmitted] = useState<{ ref: string; type: 'medical' | 'education'; email: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -232,47 +246,35 @@ const ApplyForSupport = () => {
   // Upload a single attachment into the private bucket via data-api.
   // Updates the file list with status / progress, and resolves with the
   // server-recorded metadata (path/name/size/type) on success.
-  const runUpload = useCallback(async (id: string, refKey: string) => {
-    let target: Attachment | undefined;
-    setFiles(prev => {
-      const next = prev.map(f => {
-        if (f.id !== id) return f;
-        target = { ...f, status: 'uploading', progress: 0, error: undefined };
-        return target!;
-      });
-      return next;
-    });
-    if (!target) return null;
+  const runUpload = useCallback(async (attachment: Attachment, refKey: string) => {
+    const update = (change: Partial<Attachment>) =>
+      setFiles(prev => prev.map(f => f.id === attachment.id ? { ...f, ...change } : f));
+    update({ status: 'uploading', progress: 0, error: undefined });
     try {
-      const meta = await uploadOne(target, refKey, (pct) => {
-        setFiles(prev => prev.map(f => f.id === id ? { ...f, progress: pct } : f));
-      });
-      setFiles(prev => prev.map(f => f.id === id ? { ...f, status: 'done', progress: 100, remotePath: meta.path } : f));
+      const meta = await uploadOne(attachment, refKey, (progress) => update({ progress }));
+      update({ status: 'done', progress: 100, remotePath: meta.path });
       return meta;
-    } catch (e: any) {
-      setFiles(prev => prev.map(f => f.id === id ? { ...f, status: 'error', error: e.message } : f));
+    } catch (e) {
+      update({ status: 'error', error: (e as Error).message });
       return null;
     }
   }, []);
 
-  const handleRetry = useCallback((id: string) => {
-    const refKey = `retry-${Date.now()}`;
-    runUpload(id, refKey);
-  }, [runUpload]);
+  const handleRetry = (id: string) => {
+    const attachment = files.find(f => f.id === id);
+    if (attachment) runUpload(attachment, `retry-${Date.now()}`);
+  };
 
-  const uploadFiles = async (refKey: string): Promise<{ name: string; path: string; size: number; type: string }[]> => {
-    const pending = files.filter(f => f.status !== 'done');
-    const results = await Promise.all(pending.map(f => runUpload(f.id, refKey)));
-    const allMeta: { name: string; path: string; size: number; type: string }[] = [];
-    files.forEach((f) => {
+  /** Uploads what is still waiting. Returns null when a file could not be sent. */
+  const uploadFiles = async (refKey: string) => {
+    const documents = await Promise.all(files.map(async (f) => {
       if (f.status === 'done' && f.remotePath) {
-        allMeta.push({ name: f.file.name, path: f.remotePath, size: f.file.size, type: f.file.type });
+        return { name: f.file.name, path: f.remotePath, size: f.file.size, type: f.file.type };
       }
-    });
-    results.forEach((r, i) => {
-      if (r) allMeta.push({ name: pending[i].file.name, path: r.path, size: r.size, type: r.type });
-    });
-    return allMeta;
+      const meta = await runUpload(f, refKey);
+      return meta && { name: f.file.name, path: meta.path, size: meta.size, type: meta.type };
+    }));
+    return documents.every(Boolean) ? documents : null;
   };
 
   const submitApplication = async (params: {
@@ -286,46 +288,22 @@ const ApplyForSupport = () => {
     try {
       const refKey = `${params.type}-${Date.now()}`;
       const documents = await uploadFiles(refKey);
-      // If any file is in error state, ask the user to retry/remove first.
-      const stillFailing = files.some(f => f.status === 'error');
-      if (stillFailing) {
-        toast.error('Please retry or remove failed uploads before submitting');
-        setSubmitting(false);
+      if (!documents) {
+        toast.error('A document could not be uploaded. Please retry it or remove it, then submit again.');
         return;
       }
-      const { data: inserted, error } = await (supabase.from('support_applications' as any) as any)
-        .insert({
-          type: params.type,
-          applicant_name: params.applicant_name,
-          email: params.email,
-          phone: params.phone,
-          form_data: { ...params.form, documents },
-        })
-        .select('application_ref')
-        .single();
-      if (error) throw error;
-      const ref = inserted?.application_ref || `APP-${Date.now()}`;
-      try { localStorage.setItem('agsws_last_application_ref', ref); } catch {}
-
-      // Fire-and-forget: applicant + admin notifications
-      supabase.functions.invoke('send-email', {
-        body: {
-          type: 'application-confirmation',
-          to: params.email,
-          data: {
-            application_ref: ref,
-            applicant_name: params.applicant_name,
-            type: params.type,
-            phone: params.phone,
-            documents,
-          },
-        },
-      }).catch((e) => console.error('[applicant email]', e));
-
-      // Admin notification is sent server-side by the public-submit edge function.
+      const inserted = await sendApplication({
+        type: params.type,
+        applicant_name: params.applicant_name,
+        email: params.email,
+        phone: params.phone,
+        form_data: { ...params.form, documents },
+      });
+      const ref = inserted.application_ref ?? '';
+      try { localStorage.setItem('agsws_last_application_ref', ref); } catch { /* private mode */ }
 
       setSubmitted({ ref, type: params.type, email: params.email });
-      toast.success('Application submitted — check your email');
+      window.scrollTo(0, 0);
     } catch (err: any) {
       console.error('[apply submit]', err);
       toast.error(err.message || 'Submission failed. Please try again.');
@@ -360,7 +338,7 @@ const ApplyForSupport = () => {
     const stages: { label: string; completed: boolean; date: string | null; note: string }[] = statusData?.stages || [
       { label: 'Application Received', completed: true, date: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }), note: 'We have your application and reference number.' },
       { label: 'Under Review', completed: false, date: null, note: 'Our team is reviewing your details.' },
-      { label: 'Decision Pending', completed: false, date: null, note: 'You will receive an email once a decision is made.' },
+      { label: 'Decision Pending', completed: false, date: null, note: 'We will contact you once a decision is made.' },
     ];
     const statusLabel = statusData?.status ? String(statusData.status).replace(/^./, c => c.toUpperCase()) : 'Pending';
     return (
@@ -377,7 +355,7 @@ const ApplyForSupport = () => {
                 <CheckCircle size={42} className="text-white" />
               </motion.div>
               <p className="text-[10px] font-[700] text-white/70 uppercase tracking-[0.14em] mb-2">Application Received</p>
-              <h2 className="text-[26px] font-[800] text-white tracking-[-0.01em]">Thank you</h2>
+              <h1 className="text-[26px] font-[800] text-white tracking-[-0.01em]">Thank you</h1>
             </div>
             <div className="p-7 sm:p-8">
               <div className="bg-[var(--teal)]/5 rounded-[var(--radius-xl)] p-5 mb-6 border border-[var(--teal)]/15 flex items-center justify-between gap-4">
@@ -416,19 +394,17 @@ const ApplyForSupport = () => {
               <ul className="space-y-3 mb-7">
                 <li className="flex gap-3 items-start">
                   <Mail size={16} className="text-[var(--teal)] mt-0.5 shrink-0" />
-                  <span className="text-[13px] text-[var(--mid)] leading-[1.6]">A confirmation has been emailed to <strong className="text-[var(--dark)]">{submitted.email}</strong>.</span>
+                  <span className="text-[13px] text-[var(--mid)] leading-[1.6]">Keep your reference number. We will write to <strong className="text-[var(--dark)]">{submitted.email}</strong>.</span>
                 </li>
-                <li className="flex gap-3 items-start">
-                  <Clock size={16} className="text-[var(--teal)] mt-0.5 shrink-0" />
-                  <span className="text-[13px] text-[var(--mid)] leading-[1.6]">We respond within <strong className="text-[var(--dark)]">3 working days</strong>.</span>
-                </li>
-                <li className="flex gap-3 items-start">
-                  <Phone size={16} className="text-[var(--teal)] mt-0.5 shrink-0" />
-                  <span className="text-[13px] text-[var(--mid)] leading-[1.6]">For urgent help, call <strong className="text-[var(--dark)]">+91 98765 43210</strong>.</span>
-                </li>
+                {phone && (
+                  <li className="flex gap-3 items-start">
+                    <Phone size={16} className="text-[var(--teal)] mt-0.5 shrink-0" />
+                    <span className="text-[13px] text-[var(--mid)] leading-[1.6]">For urgent help, call <a href={telHref(phone)} className="font-[700] text-[var(--dark)]">{phone}</a>.</span>
+                  </li>
+                )}
               </ul>
               <div className="flex flex-col sm:flex-row gap-3">
-                <a href="/" className="flex-1 text-center px-5 py-3 rounded-full bg-[var(--teal)] text-white font-[600] text-[14px] hover:bg-[var(--teal-dark)] transition-colors">Back to Home</a>
+                <Link to="/" className="flex-1 text-center px-5 py-3 rounded-full bg-[var(--teal)] text-white font-[600] text-[14px] hover:bg-[var(--teal-dark)] transition-colors">Back to Home</Link>
                 <button onClick={() => { setSubmitted(null); setStatusData(null); setActiveForm(null); setFiles([]); med.reset(); edu.reset(); }} className="flex-1 px-5 py-3 rounded-full border border-[var(--border-color)] text-[var(--mid)] font-[600] text-[14px] hover:bg-[var(--bg)] transition-colors">
                   Submit another
                 </button>
@@ -442,7 +418,7 @@ const ApplyForSupport = () => {
 
   return (
     <main id="main-content">
-      <PageHero title="We're Here to Help" label="Apply for Support" subtitle="Applying for support is simple, private, and free. We respond within 3 working days." bgVariant="warm" size="md" breadcrumb={[{ label: "Home", href: "/" }, { label: "Apply for Support" }]} />
+      <PageHero title="We're Here to Help" label="Apply for Support" subtitle="Applying for support is simple, private, and free." bgVariant="warm" size="md" breadcrumb={[{ label: "Home", href: "/" }, { label: "Apply for Support" }]} />
 
       <section className="bg-[var(--bg)] section">
         <div className="max-w-[900px] mx-auto px-[var(--container-px)]">
@@ -462,7 +438,7 @@ const ApplyForSupport = () => {
                     <div className="w-14 h-14 rounded-full flex items-center justify-center mb-5" style={{ backgroundColor: `color-mix(in srgb, ${card.color} 10%, white)` }}>
                       <card.icon size={26} style={{ color: card.color }} />
                     </div>
-                    <h3 className="text-[20px] font-[700] text-[var(--dark)] mb-2">{card.title}</h3>
+                    <h2 className="text-[20px] font-[700] text-[var(--dark)] mb-2 before:hidden">{card.title}</h2>
                     <p className="text-[14px] text-[var(--mid)] leading-[1.7] mb-5">{card.desc}</p>
                     <span className="inline-flex items-center gap-2 text-[14px] font-[600]" style={{ color: card.color }}>
                       Apply Now <ArrowRight size={16} />
@@ -482,7 +458,7 @@ const ApplyForSupport = () => {
                     <div className="w-10 h-10 rounded-full bg-[var(--teal)]/10 flex items-center justify-center">
                       <Heart size={18} className="text-[var(--teal)]" />
                     </div>
-                    <h3 className="text-[20px] font-[700] text-[var(--dark)]">Medical Aid Application</h3>
+                    <h2 className="text-[20px] font-[700] text-[var(--dark)] before:hidden">Medical Aid Application</h2>
                   </div>
                   <form onSubmit={med.handleSubmit(onMedicalSubmit)} className="space-y-5">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
@@ -490,11 +466,11 @@ const ApplyForSupport = () => {
                         <input {...med.register("patientName")} placeholder="Full name" className="no-float" />
                       </FormField>
                       <FormField label="Patient Age" error={med.formState.errors.patientAge?.message as string}>
-                        <input {...med.register("patientAge")} type="number" placeholder="Age" className="no-float" />
+                        <input {...med.register("patientAge")} type="number" min={0} max={120} placeholder="Age" className="no-float" />
                       </FormField>
                     </div>
                     <FormField label="Medical Condition" error={med.formState.errors.condition?.message as string}>
-                      <textarea {...med.register("condition")} placeholder="Describe the condition" rows={3} className="no-float" />
+                      <textarea {...med.register("condition")} maxLength={2000} placeholder="Describe the condition" rows={3} className="no-float" />
                     </FormField>
                     <FormField label="Hospital Name (if admitted)">
                       <input {...med.register("hospitalName")} placeholder="Hospital name" className="no-float" />
@@ -539,7 +515,7 @@ const ApplyForSupport = () => {
                     <div className="w-10 h-10 rounded-full bg-[var(--purple)]/10 flex items-center justify-center">
                       <GraduationCap size={18} className="text-[var(--purple)]" />
                     </div>
-                    <h3 className="text-[20px] font-[700] text-[var(--dark)]">Education Support Application</h3>
+                    <h2 className="text-[20px] font-[700] text-[var(--dark)] before:hidden">Education Support Application</h2>
                   </div>
                   <form onSubmit={edu.handleSubmit(onEducationSubmit)} className="space-y-5">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
@@ -547,7 +523,7 @@ const ApplyForSupport = () => {
                         <input {...edu.register("childName")} placeholder="Full name" className="no-float" />
                       </FormField>
                       <FormField label="Child's Age" error={edu.formState.errors.childAge?.message as string}>
-                        <input {...edu.register("childAge")} type="number" placeholder="Age" className="no-float" />
+                        <input {...edu.register("childAge")} type="number" min={0} max={120} placeholder="Age" className="no-float" />
                       </FormField>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
@@ -611,12 +587,12 @@ const ApplyForSupport = () => {
             )}
           </AnimatePresence>
 
-          <FadeInUp className="mt-12 text-center">
+          {phone && <FadeInUp className="mt-12 text-center">
             <div className="inline-flex items-center gap-3 bg-white rounded-full border border-[var(--border-color)] px-6 py-3 shadow-[var(--shadow-card)]">
               <Phone size={16} className="text-[var(--teal)]" />
-              <span className="text-[14px] text-[var(--mid)]">Need urgent help? Call <strong className="text-[var(--teal)]">+91 98765 43210</strong></span>
+              <span className="text-[14px] text-[var(--mid)]">Need urgent help? Call <a href={telHref(phone)} className="font-[700] text-[var(--teal)]">{phone}</a></span>
             </div>
-          </FadeInUp>
+          </FadeInUp>}
         </div>
       </section>
     </main>

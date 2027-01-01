@@ -14,7 +14,7 @@ const LegalLayout = ({ title, subtitle, updated, children }: LegalLayoutProps) =
   useSEO(title, subtitle);
 
   return (
-    <>
+    <main id="main-content">
       <PageHero label="Legal" title={title} subtitle={subtitle} bgVariant="dark" />
       <section className="py-16 bg-[hsl(var(--background))]">
         <div className="max-w-[760px] mx-auto px-6">
@@ -38,7 +38,7 @@ const LegalLayout = ({ title, subtitle, updated, children }: LegalLayoutProps) =
           </motion.div>
         </div>
       </section>
-    </>
+    </main>
   );
 };
 

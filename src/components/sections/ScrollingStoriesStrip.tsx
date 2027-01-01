@@ -1,21 +1,24 @@
 import { motion } from "framer-motion";
 import ImagePlaceholder from "../ui/ImagePlaceholder";
+import { sampleList } from "@/lib/sample-content";
 import { useCMSSection } from "@/hooks/useCMSSection";
 
 const defaultData = {
-  pills: [
+  pills: sampleList([
     { name: "Kalinda, 8", text: "got school books", category: "education" },
     { name: "Ram, 72", text: "got surgery support", category: "elderly" },
     { name: "Priya, 34", text: "received health camp care", category: "medical" },
     { name: "Amita, 65", text: "registered for emergency", category: "elderly" },
     { name: "Suresh, 10", text: "joined tutoring program", category: "child" },
     { name: "Meena, 70", text: "hospital admission coordinated", category: "hospital" },
-  ],
+  ]),
 };
 
 const ScrollingStoriesStrip = () => {
   const { data } = useCMSSection<typeof defaultData>('scrolling_stories', defaultData);
-  const pills = data.pills;
+  const pills = data.pills ?? [];
+
+  if (!pills.length) return null;
 
   return (
     <section className="py-8 lg:py-10 overflow-hidden relative bg-[hsl(var(--background))]">

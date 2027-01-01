@@ -29,13 +29,17 @@ const upsertCanonical = (href: string) => {
 export const useSEO = (
   title: string,
   description: string,
-  options?: { jsonLd?: object | object[] }
+  options?: {
+    jsonLd?: object | object[];
+    /** Private or temporary pages: kept out of search results. */
+    noindex?: boolean;
+  }
 ) => {
   useEffect(() => {
     const fullTitle = `${title} | AGSWS`;
     const url = `${SITE_URL}${window.location.pathname}`;
     const desc = (description || "").slice(0, 160);
-    const ogTitle = fullTitle.slice(0, 60);
+    const ogTitle = fullTitle;
 
     document.title = fullTitle;
     upsertMeta('meta[name="description"]', { name: "description", content: desc });
@@ -49,7 +53,7 @@ export const useSEO = (
     // content and would compete with the real site in search results.
     upsertMeta('meta[name="robots"]', {
       name: "robots",
-      content: IS_DEMO ? "noindex, nofollow" : "index, follow",
+      content: IS_DEMO || options?.noindex ? "noindex, nofollow" : "index, follow",
     });
 
     // Page-level JSON-LD (replaces previous page script if any)
@@ -62,5 +66,6 @@ export const useSEO = (
       script.text = JSON.stringify(options.jsonLd);
       document.head.appendChild(script);
     }
-  }, [title, description, JSON.stringify(options?.jsonLd ?? null)]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [title, description, options?.noindex, JSON.stringify(options?.jsonLd ?? null)]);
 };

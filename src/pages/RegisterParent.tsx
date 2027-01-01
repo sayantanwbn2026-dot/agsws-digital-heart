@@ -11,6 +11,7 @@ import { PremiumInput, PremiumSelect, PremiumTextarea, PremiumCard, PremiumButto
 import { supabase } from "@/integrations/supabase/client";
 import { createStripeCheckoutRedirect } from "@/lib/stripeCheckout";
 import { IS_DEMO, withDemoFlag } from "@/lib/demo-mode";
+import { sample, sampleList } from "@/lib/sample-content";
 import { useCMSSection } from "@/hooks/useCMSSection";
 import toast from "react-hot-toast";
 import { isValidEmail, isValidIndianPhone } from "@/lib/validation";
@@ -22,7 +23,7 @@ interface Plan { key: string; label: string; amount: number; tagline?: string; h
 const defaultData = {
   org_name: "The Ascension Group",
   org_tagline: "Social Welfare Society",
-  reg_no: "Reg. No. 2578/26",
+  reg_no: sample("Reg. No. 2578/26", ""),
   hero_title: "GoldenAge Care Registration",
   hero_subtitle: "Pickup → Doctor Visit → Drop. Pickup → Admit for emergencies. We are with your loved ones, always.",
   steps: [
@@ -48,7 +49,7 @@ const defaultData = {
     { label: "Emergency patients", flow: "Pickup → Admit" },
   ],
   contact_label: "24×7 Care Coordinators",
-  contact_numbers: ["+91 98765 43210", "+91 98765 43211", "+91 98765 43212", "+91 98765 43213"],
+  contact_numbers: sampleList(["+91 98765 43210", "+91 98765 43211", "+91 98765 43212", "+91 98765 43213"]),
   pay_button_label: "Pay Securely →",
   pay_button_loading: "Redirecting to checkout…",
   payment_disclaimer: "Secure Stripe checkout. One-time membership fee. Non-refundable.",
@@ -194,9 +195,9 @@ const RegisterParent = () => {
             <p className="text-[18px] font-[800] text-[var(--dark)] leading-tight">{cms.org_name || defaultData.org_name}</p>
             <p className="text-[12px] italic text-[var(--mid)]">{cms.org_tagline || defaultData.org_tagline}</p>
           </div>
-          <span className="text-[11px] uppercase tracking-[0.12em] font-[600] text-[var(--teal)] bg-[var(--teal-light)] px-3 py-1.5 rounded-full">
-            {cms.reg_no || defaultData.reg_no}
-          </span>
+          {cms.reg_no && <span className="text-[11px] uppercase tracking-[0.12em] font-[600] text-[var(--teal)] bg-[var(--teal-light)] px-3 py-1.5 rounded-full">
+              {cms.reg_no || defaultData.reg_no}
+            </span>}
         </div>
       </div>
 
@@ -324,7 +325,7 @@ const RegisterParent = () => {
                     </div>
 
                     {/* Contact numbers */}
-                    <div className="bg-[var(--bg)] rounded-[10px] p-5">
+                    {contactNumbers.length > 0 && <div className="bg-[var(--bg)] rounded-[10px] p-5">
                       <p className="text-[11px] uppercase tracking-[0.12em] font-[700] text-[var(--teal)] mb-3">{cms.contact_label || defaultData.contact_label}</p>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         {contactNumbers.map((n: string, i: number) => (
@@ -333,7 +334,7 @@ const RegisterParent = () => {
                           </a>
                         ))}
                       </div>
-                    </div>
+                    </div>}
 
                     <PremiumButton onClick={handlePay} disabled={isSubmitting || !selectedPlan} className="w-full !bg-[var(--yellow)] !text-[var(--dark)] shadow-[var(--shadow-yellow)]">
                       {isSubmitting

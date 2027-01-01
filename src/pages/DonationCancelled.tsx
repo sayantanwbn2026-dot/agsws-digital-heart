@@ -27,13 +27,13 @@ const causeConfig: Record<string, { label: string; retry: string; gradient: stri
 
 const DonationCancelled = () => {
   const [params] = useSearchParams();
-  const name = params.get("name") || "Friend";
+  const name = params.get("name")?.trim() || "";
   const amount = params.get("amount") || "0";
   const gateway = params.get("gateway") || "medical";
   const amountNum = parseInt(amount) || 0;
   const cfg = causeConfig[gateway] || causeConfig.medical;
 
-  useSEO("Transaction Cancelled", "Your donation was not completed.");
+  useSEO("Transaction Cancelled", "Your donation was not completed.", { noindex: true });
 
   return (
     <main id="main-content" className="min-h-screen bg-[var(--bg)]">
@@ -54,7 +54,7 @@ const DonationCancelled = () => {
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
             <p className="text-[10px] sm:text-[11px] tracking-[0.18em] uppercase font-[600] text-white/60 mb-3">Transaction Cancelled</p>
             <h1 className="text-[26px] sm:text-[32px] lg:text-[40px] font-[800] text-white mb-2 sm:mb-3 tracking-[-0.02em] leading-[1.15]">
-              No worries, {name}.
+              No worries{name ? `, ${name}` : ""}.
             </h1>
             <p className="text-white/70 text-[14px] sm:text-[16px] leading-[1.55] max-w-[460px] mx-auto px-2">
               Your payment was not completed and you have not been charged. You can try again whenever you are ready.
@@ -70,7 +70,7 @@ const DonationCancelled = () => {
           <div className="bg-white rounded-[12px] sm:rounded-[14px] border border-[var(--border-color)] shadow-[var(--shadow-lg)] p-6 sm:p-8 mb-5 sm:mb-6 text-center">
             <p className="text-[10px] sm:text-[11px] text-[var(--light)] uppercase tracking-[0.12em] font-[600] mb-2">Attempted Contribution</p>
             <p className="text-[34px] sm:text-[42px] font-[800] tracking-[-0.02em]" style={{ color: cfg.accent }}>
-              ₹{amountNum.toLocaleString("en-IN")}
+              {amountNum > 0 ? `₹${amountNum.toLocaleString("en-IN")}` : "—"}
             </p>
             <p className="text-[13px] sm:text-[14px] text-[var(--mid)] mt-1">{cfg.label}</p>
             <div className="mt-5 sm:mt-6 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[var(--bg)] border border-[var(--border-color)]">

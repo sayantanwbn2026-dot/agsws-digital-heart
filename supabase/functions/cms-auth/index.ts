@@ -1,3 +1,5 @@
+import { sameSecret, tooMany } from '../_shared/http.ts'
+
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -103,8 +105,19 @@ Deno.serve(async (req) => {
       })
     }
 
-    if (email === adminEmail && password === adminPassword) {
-      const token = await issueToken(email)
+    if (tooMany(req, 'login', 10, 15 * 60_000)) {
+      return new Response(JSON.stringify({ error: 'Too many attempts. Please wait 15 minutes.' }), {
+        status: 429,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+
+    const [emailOk, passwordOk] = await Promise.all([
+      sameSecret(String(email ?? '').trim().toLowerCase(), adminEmail.trim().toLowerCase()),
+      sameSecret(String(password ?? ''), adminPassword),
+    ])
+    if (emailOk && passwordOk) {
+      const token = await issueToken(adminEmail)
       return new Response(JSON.stringify({ success: true, token }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })

@@ -59,7 +59,7 @@ export default function CommandPalette({ defaultOpen = false }: { defaultOpen?: 
       { id: "gallery", label: "Gallery", group: "Pages", icon: Image, keywords: "photos pictures album media", path: "/gallery" },
       { id: "blog", label: "Blog", group: "Pages", icon: Newspaper, keywords: "articles stories news writing", path: "/blog" },
       { id: "impact", label: "Impact report", group: "Pages", icon: BarChart3, keywords: "numbers results statistics annual", path: "/impact" },
-      { id: "transparency", label: "Transparency", group: "Pages", icon: ShieldCheck, keywords: "finance accounts audit trust 80g", path: "/transparency" },
+      { id: "transparency", label: "Transparency", group: "Pages", icon: ShieldCheck, keywords: "finance accounts trust donations", path: "/transparency" },
       { id: "donorwall", label: "Donor wall", group: "Pages", icon: Users, keywords: "supporters contributors thanks", path: "/donor-wall" },
       { id: "faq", label: "FAQ", group: "Pages", icon: HelpCircle, keywords: "questions answers help doubts", path: "/faq" },
       { id: "contact", label: "Contact", group: "Pages", icon: Mail, keywords: "email phone reach address visit", path: "/contact" },

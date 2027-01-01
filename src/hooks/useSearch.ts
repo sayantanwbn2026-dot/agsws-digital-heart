@@ -1,49 +1,48 @@
 import { useMemo } from "react";
-import { stories as allStories } from "@/data/stories";
-import { faqs as allFaqs } from "@/data/faqs";
-import { events as allEvents } from "@/data/events";
-import { resources as allResources } from "@/data/resources";
-import { hideGoldenAge } from "@/lib/goldenage";
-import { useGoldenAgeEnabled } from "./useFeatureFlags";
+import { stories as sampleStories } from "@/data/stories";
+import { faqs as builtInFaqs } from "@/data/faqs";
+import { events as sampleEvents } from "@/data/events";
+import { resources as sampleResources } from "@/data/resources";
+import { useCMSList } from "./useCMSList";
+import { useVisibleContent } from "./useFeatureFlags";
+
+interface Story { slug: string; title: string; excerpt: string; category: string }
+interface Faq { question: string; answer: string }
+interface EventItem { id: string; title: string; description: string }
+interface Resource { title: string; description: string; category: string }
 
 export interface SearchResults {
-  stories: typeof allStories;
-  faqs: typeof allFaqs;
-  events: typeof allEvents;
-  resources: typeof allResources;
+  stories: Story[];
+  faqs: Faq[];
+  events: EventItem[];
+  resources: Resource[];
   total: number;
 }
 
+const PUBLISHED = { filter: { column: "is_published", value: true } };
+const has = (q: string, ...fields: (string | null | undefined)[]) =>
+  fields.some((f) => f?.toLowerCase().includes(q));
+
+/** Searches what the site currently shows: the CMS lists, or the built-in ones while those are empty. */
 export function useSearch(query: string): SearchResults {
-  const goldenAge = useGoldenAgeEnabled();
+  const stories = useVisibleContent(useCMSList<Story>("cms_blog_posts", sampleStories, PUBLISHED).data);
+  const faqs = useVisibleContent(useCMSList<Faq>("cms_faqs", builtInFaqs).data);
+  const events = useVisibleContent(useCMSList<EventItem>("cms_events", sampleEvents, PUBLISHED).data);
+  const resources = useVisibleContent(useCMSList<Resource>("cms_resources", sampleResources).data);
+
   return useMemo(() => {
-    const visible = <T,>(items: T): T => (goldenAge ? items : hideGoldenAge(items));
-    const stories = visible(allStories);
-    const faqs = visible(allFaqs);
-    const events = visible(allEvents);
-    const resources = visible(allResources);
     const q = query.toLowerCase().trim();
     if (!q) return { stories: [], faqs: [], events: [], resources: [], total: 0 };
 
-    const matchedStories = stories.filter(s =>
-      s.title.toLowerCase().includes(q) || s.excerpt.toLowerCase().includes(q) || s.category.toLowerCase().includes(q)
-    );
-    const matchedFaqs = faqs.filter(f =>
-      f.question.toLowerCase().includes(q) || f.answer.toLowerCase().includes(q)
-    );
-    const matchedEvents = events.filter(e =>
-      e.title.toLowerCase().includes(q) || e.description.toLowerCase().includes(q)
-    );
-    const matchedResources = resources.filter(r =>
-      r.title.toLowerCase().includes(q) || r.description.toLowerCase().includes(q) || r.category.toLowerCase().includes(q)
-    );
-
-    return {
-      stories: matchedStories,
-      faqs: matchedFaqs,
-      events: matchedEvents,
-      resources: matchedResources,
-      total: matchedStories.length + matchedFaqs.length + matchedEvents.length + matchedResources.length,
+    const found = {
+      stories: stories.filter((s) => has(q, s.title, s.excerpt, s.category)),
+      faqs: faqs.filter((f) => has(q, f.question, f.answer)),
+      events: events.filter((e) => has(q, e.title, e.description)),
+      resources: resources.filter((r) => has(q, r.title, r.description, r.category)),
     };
-  }, [query, goldenAge]);
+    return {
+      ...found,
+      total: found.stories.length + found.faqs.length + found.events.length + found.resources.length,
+    };
+  }, [query, stories, faqs, events, resources]);
 }

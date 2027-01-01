@@ -7,9 +7,11 @@ import { Link } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { CheckCircle, Shield, Gift, Loader2 } from "lucide-react";
+import { Gift, Loader2 } from "lucide-react";
 import ImpactVisualiser from "@/components/donation/ImpactVisualiser";
-import CampaignThermometer from "@/components/campaign/CampaignThermometer";
+import DonateSidebar, { donateSidebarDefaults, type DonateSidebarContent } from "@/components/donation/DonateSidebar";
+import { sample } from "@/lib/sample-content";
+import { isValidIndianPhone } from "@/lib/validation";
 import PageHero from "@/components/layout/PageHero";
 import toast from "react-hot-toast";
 import { supabase } from "@/integrations/supabase/client";
@@ -21,8 +23,8 @@ import { sanitizeINRInput, formatINR, validateINRAmount, INR_MAX } from "@/lib/i
 const donorSchema = z.object({
   name: z.string().min(2, "Name is required"),
   email: z.string().email("Valid email required"),
-  phone: z.string().min(10, "Valid phone required"),
-  showOnWall: z.boolean().default(true),
+  phone: z.string().refine(isValidIndianPhone, "Enter a 10-digit mobile number"),
+  showOnWall: z.boolean().default(false),
   isGift: z.boolean().default(false),
   giftRecipientName: z.string().optional(),
   giftRecipientEmail: z.string().optional(),
@@ -31,36 +33,20 @@ const donorSchema = z.object({
 
 type DonorFormData = z.infer<typeof donorSchema>;
 
-// End of the current quarter, so the campaign countdown never shows a past
-// date. Replace with a real campaign deadline from the CMS when one exists.
-// Placeholder campaign window: always a rolling 45 days out, so the countdown
-// never reads "0d left" the way the old hardcoded 2025 date did. Formatted from
-// local date parts — toISOString() would shift the day back in IST.
-// Replace with a real deadline from the CMS when campaigns are managed there.
-const { deadline: campaignDeadline, label: campaignQuarter } = (() => {
-  const end = new Date();
-  end.setDate(end.getDate() + 45);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return {
-    deadline: `${end.getFullYear()}-${pad(end.getMonth() + 1)}-${pad(end.getDate())}`,
-    label: `Q${Math.floor(end.getMonth() / 3) + 1}`,
-  };
-})();
-
 interface DonationTier { value: number; impact: string }
 
 // Fallback donation tiers. The live values come from the `donate_medical` CMS
 // section; these keep the page usable if that row is missing or empty.
 const FALLBACK_TIERS: DonationTier[] = [
-  { value: 500, impact: "Medicines for 1 child for 1 month" },
-  { value: 1000, impact: "Emergency transport + specialist consultation" },
-  { value: 5000, impact: "Surgery support + hospital operational costs for 1 day" },
-  { value: 10000, impact: "Full treatment cycle — admission, surgery, medicines, post-discharge care" },
+  { value: 500, impact: sample("Medicines for 1 child for 1 month", "Helps buy medicines for a child") },
+  { value: 1000, impact: sample("Emergency transport + specialist consultation", "Helps with travel to hospital and a consultation") },
+  { value: 5000, impact: sample("Surgery support + hospital operational costs for 1 day", "Helps with the cost of surgery") },
+  { value: 10000, impact: sample("Full treatment cycle — admission, surgery, medicines, post-discharge care", "Helps with treatment from admission to recovery") },
 ];
 
 const DonateMedical = () => {
   useSEO("Donate Medical Aid", "Donate to AGSWS Medical Aid — fund emergency care and treatment in Kolkata.");
-  const { data: tierSection } = useCMSSection<{ tiers: DonationTier[] }>("donate_medical", { tiers: FALLBACK_TIERS });
+  const { data: tierSection } = useCMSSection<{ tiers: DonationTier[] } & DonateSidebarContent>("donate_medical", { ...donateSidebarDefaults, tiers: FALLBACK_TIERS });
   // Labels are derived from the amount, so authors only ever type the number
   // and its impact line — the two can never drift apart.
   const amounts = useMemo(() => {
@@ -81,7 +67,7 @@ const DonateMedical = () => {
 
   const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm<DonorFormData>({
     resolver: zodResolver(donorSchema),
-    defaultValues: { showOnWall: true, isGift: false },
+    defaultValues: { showOnWall: false, isGift: false },
   });
 
   useEffect(() => {
@@ -148,7 +134,7 @@ const DonateMedical = () => {
     } catch (err: any) {
       checkoutRedirect.cancel();
       console.error(err);
-      toast.error(err.message || "Something went wrong. Please try again.");
+      toast.error("We could not open the payment page. You have not been charged. Please try again.");
       setIsSubmitting(false);
     }
   };
@@ -157,7 +143,7 @@ const DonateMedical = () => {
     <main id="main-content">
       <PageHero 
         title="Donate Medical Aid" 
-        subtitle="Every rupee funds direct patient care for underprivileged families in Kolkata."
+        subtitle="Help a family in Kolkata pay for treatment, medicines and care."
         bgVariant="teal"
         breadcrumb={[{label: "Home", href: "/"}, {label: "Initiatives", href: "/initiatives/medical"}, {label: "Donate"}]}
       />
@@ -222,7 +208,7 @@ const DonateMedical = () => {
               </div>
 
               <div className="mb-8">
-                <label className="text-[11px] font-[600] uppercase tracking-[0.12em] text-[var(--mid)] mb-2 block">
+                <label htmlFor="custom-amount" className="text-[11px] font-[600] uppercase tracking-[0.12em] text-[var(--mid)] mb-2 block">
                   Or enter custom amount
                 </label>
                 <div className="relative group">
@@ -230,6 +216,7 @@ const DonateMedical = () => {
                     ₹
                   </span>
                   <input
+                    id="custom-amount"
                     type="text"
                     inputMode="numeric"
                     pattern="[0-9]*"
@@ -250,7 +237,7 @@ const DonateMedical = () => {
             </FadeInUp>
 
             <AnimatePresence>
-              {currentAmount >= 500 && <ImpactVisualiser amount={currentAmount} gateway="medical" />}
+              <ImpactVisualiser amount={currentAmount} tiers={amounts} accent="var(--teal)" />
             </AnimatePresence>
 
             <AnimatePresence>
@@ -265,7 +252,7 @@ const DonateMedical = () => {
 
                     <label className="flex items-center gap-3 cursor-pointer py-3 mt-2">
                       <input placeholder=" " {...register("showOnWall")} type="checkbox" className="w-[18px] h-[18px] rounded border-[1.5px] border-[var(--border-color)] text-[var(--teal)] focus:ring-[var(--teal)]" />
-                      <span className="text-[14px] text-[var(--mid)]">Add my first name and city to the AGSWS Donor Wall</span>
+                      <span className="text-[14px] text-[var(--mid)]">Show my first name on the AGSWS Donor Wall</span>
                     </label>
 
                     <div className="flex items-center gap-3 py-2">
@@ -298,20 +285,7 @@ const DonateMedical = () => {
           </div>
 
           <div className="lg:sticky lg:top-[80px] space-y-6 self-start">
-            <CampaignThermometer goalAmount={300000} raisedAmount={195000} deadlineDate={campaignDeadline} campaignName={`Medical ${campaignQuarter} Drive`} compact />
-
-            <div className="bg-[var(--white)] border border-[var(--border-color)] rounded-[var(--radius-2xl)] p-[28px] shadow-[var(--shadow-card)]">
-              <div className="flex items-center gap-3 mb-5">
-                <Shield size={24} className="text-[var(--teal)]" />
-                <span className="font-semibold text-[var(--dark)] text-[16px]">Your Donation is Safe</span>
-              </div>
-              {["Encrypted Stripe checkout", "Email confirmation in seconds", "Funds used only for medical aid"].map((text) => (
-                <div key={text} className="flex items-start gap-3 mb-3.5">
-                  <CheckCircle size={18} className="text-[#16A34A] mt-0.5 flex-shrink-0" />
-                  <span className="text-[14px] leading-snug text-[var(--mid)]">{text}</span>
-                </div>
-              ))}
-            </div>
+            <DonateSidebar content={tierSection} accent="var(--teal)" />
           </div>
         </div>
       </section>

@@ -47,6 +47,7 @@ export const CMS_MANIFEST: RouteCMSBinding[] = [
   { route: '/resources', label: 'Resources', tables: ['cms_resources'] },
   { route: '/updates', label: 'Updates', sections: ['updates_page'], tables: ['cms_updates'] },
   { route: '/contact', label: 'Contact', sections: ['contact_page'] },
+  { route: '/csr', label: 'CSR Partnership', sections: ['csr_page'] },
   { route: '/transparency', label: 'Transparency', sections: ['transparency_page'] },
   // Global feature switches (no page of their own):
   { route: '*feature-flags*', label: 'GoldenAge Care On / Off', sections: ['feature_flags'] },

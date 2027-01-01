@@ -1,9 +1,11 @@
 import { useSearchParams, Link } from "react-router-dom";
 import { useSEO } from "@/hooks/useSEO";
 import { motion } from "framer-motion";
-import { Check, Stethoscope, GraduationCap, Heart, Printer, Share2, ArrowRight, TrendingUp, Users, ShieldCheck, Download, Info } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { ArrowRight, Check, Clock, Download, GraduationCap, Heart, Info, Loader2, Printer, Share2, ShieldCheck, Stethoscope, TrendingUp, Users, XCircle } from "lucide-react";
+import { useEffect, useState } from "react";
 import CountUp from "react-countup";
+import { IS_DEMO } from "@/lib/demo-mode";
+import { useSiteContact } from "@/hooks/useSiteContact";
 import FadeInUp from "@/components/ui/FadeInUp";
 
 const gatewayConfig: Record<string, { icon: typeof Stethoscope; color: string; gradient: string; label: string }> = {
@@ -12,30 +14,72 @@ const gatewayConfig: Record<string, { icon: typeof Stethoscope; color: string; g
   goldenage: { icon: Heart, color: "#B6A388", gradient: "from-[#B6A388] to-[#8a7861]", label: "GoldenAge Care" },
 };
 
-const DonationComplete = () => {
-  const [params] = useSearchParams();
-  const paymentId = params.get("payment_id") ?? "";
-  const name = params.get("name") || "Friend";
-  const amount = params.get("amount") || "0";
-  const gateway = params.get("gateway") || "medical";
-  const isMonthly = params.get("frequency") === "monthly";
-  // Set only by the prototype build, which skips Stripe entirely.
-  const isDemo = params.get("demo") === "1";
-  const amountNum = parseInt(amount);
-  const config = gatewayConfig[gateway] || gatewayConfig.medical;
-  const GatewayIcon = config.icon;
-  const containerRef = useRef<HTMLDivElement>(null);
+type PaymentState = "demo" | "checking" | "confirmed" | "processing" | "failed" | "none";
 
-  useSEO("Donation Complete", `Thank you for your ₹${amountNum.toLocaleString()} donation.`);
+interface TrackedDonation { amount?: number; gateway?: string; status?: string; error?: string }
+
+// Stripe tells our server about the payment a few seconds after the donor returns.
+const LOOKUP_DELAYS = [0, 2500, 5000, 9000];
+
+/** Asks the server what happened to this payment. The page's own URL proves nothing. */
+function usePayment(sessionId: string, isDemo: boolean) {
+  const [state, setState] = useState<PaymentState>(isDemo ? "demo" : sessionId ? "checking" : "none");
+  const [donation, setDonation] = useState<TrackedDonation | null>(null);
 
   useEffect(() => {
+    if (isDemo || !sessionId) return;
+    let stopped = false;
+    (async () => {
+      for (const delay of LOOKUP_DELAYS) {
+        await new Promise((resolve) => setTimeout(resolve, delay));
+        if (stopped) return;
+        try {
+          const response = await fetch(
+            `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/data-api?action=track-donation&payment_id=${encodeURIComponent(sessionId)}`,
+            { headers: { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY } },
+          );
+          const found: TrackedDonation = await response.json();
+          if (stopped) return;
+          if (!found.error) setDonation(found);
+          if (found.status === "succeeded") return setState("confirmed");
+          if (found.status === "failed") return setState("failed");
+        } catch { /* offline for a moment: try again */ }
+      }
+      if (!stopped) setState("processing");
+    })();
+    return () => { stopped = true; };
+  }, [sessionId, isDemo]);
+
+  return { state, donation };
+}
+
+const DonationComplete = () => {
+  const [params] = useSearchParams();
+  // Set only by the prototype build, which skips Stripe entirely.
+  const isDemo = IS_DEMO && params.get("demo") === "1";
+  const sessionId = params.get("session_id") ?? "";
+  const { state, donation } = usePayment(sessionId, isDemo);
+  const { email: contactEmail } = useSiteContact();
+  const name = params.get("name")?.trim() || "";
+  const gateway = donation?.gateway || params.get("gateway") || "medical";
+  const isMonthly = params.get("frequency") === "monthly";
+  const amountNum = Number(donation?.amount ?? params.get("amount")) || 0;
+  const config = gatewayConfig[gateway] || gatewayConfig.medical;
+  const GatewayIcon = config.icon;
+  const confirmed = state === "confirmed" || state === "demo";
+  const reference = (sessionId || "DEMO").slice(-10).toUpperCase();
+
+  useSEO("Your Donation", "The result of your donation to AGSWS.", { noindex: true });
+
+  useEffect(() => {
+    if (!confirmed || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     import("canvas-confetti").then(({ default: confetti }) => {
       confetti({ particleCount: 120, spread: 80, colors: ["#1F9AA8", "#F2B705", "#5C5AA6", "#B6A388", "#FFFFFF"], origin: { y: 0.5 } });
     });
-  }, []);
+  }, [confirmed]);
 
-  const referralUrl = `${window.location.origin}/donate/${gateway}?ref=${name.split(" ")[0].toLowerCase()}${new Date().getFullYear()}`;
-  const whatsappShareText = encodeURIComponent(`I just donated ₹${amountNum.toLocaleString("en-IN")} to AGSWS — a Kolkata NGO providing medical aid and education support.\n\nJoin me: ${referralUrl}`);
+  const shareUrl = `${window.location.origin}/donate/${gateway === "education" ? "education" : "medical"}`;
+  const whatsappShareText = encodeURIComponent(`I just donated to AGSWS, a Kolkata NGO that helps families with medical care and education.\n\nJoin me: ${shareUrl}`);
 
   const downloadReceipt = async () => {
     // The PDF library is larger than the rest of the site, so it is fetched only
@@ -45,7 +89,7 @@ const DonationComplete = () => {
     const W = doc.internal.pageSize.getWidth();
     const M = 48;
     const today = new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
-    const receiptNo = `AGSWS-${(paymentId || Date.now().toString()).slice(-10).toUpperCase()}`;
+    const receiptNo = `AGSWS-${reference}`;
 
     // Header band
     doc.setFillColor(31, 154, 168);
@@ -66,13 +110,13 @@ const DonationComplete = () => {
     let y = 140;
     doc.setFont("helvetica", "bold");
     doc.setFontSize(13);
-    doc.text(`Thank you, ${name}.`, M, y);
+    doc.text(name ? `Thank you, ${name}.` : "Thank you.", M, y);
     y += 22;
     doc.setFont("helvetica", "normal");
     doc.setFontSize(10.5);
     doc.setTextColor(80, 80, 80);
     const intro = doc.splitTextToSize(
-      "We gratefully acknowledge receipt of your contribution towards AGSWS. Your generosity directly supports families in Kolkata through our medical aid and education programmes.",
+      "We gratefully acknowledge your contribution to AGSWS, which supports families in Kolkata through medical aid and education.",
       W - M * 2
     );
     doc.text(intro, M, y);
@@ -80,10 +124,10 @@ const DonationComplete = () => {
 
     const rows: [string, string][] = [
       ...(isDemo ? ([["Status", "DEMO — no payment was taken"]] as [string, string][]) : []),
-      ["Donor Name", name],
+      ["Donor Name", name || "-"],
       ["Cause", config.label],
       ["Frequency", isMonthly ? "Monthly" : "One-time"],
-      ["Payment ID", paymentId || "Processing"],
+      ["Reference", receiptNo],
       ["Date", today],
       ["Amount", isMonthly ? `INR ${amountNum.toLocaleString("en-IN")} / month` : `INR ${amountNum.toLocaleString("en-IN")}`],
     ];
@@ -105,22 +149,6 @@ const DonationComplete = () => {
     });
     y += boxH + 20;
 
-    // 80G note
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(11);
-    doc.setTextColor(20, 20, 20);
-    doc.text("Tax Exemption (80G)", M, y);
-    y += 16;
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(10);
-    doc.setTextColor(80, 80, 80);
-    const note = doc.splitTextToSize(
-      "Donations to AGSWS are eligible for tax deduction under Section 80G of the Income Tax Act, 1961. A signed 80G certificate will be emailed separately within 7 working days.",
-      W - M * 2
-    );
-    doc.text(note, M, y);
-    y += note.length * 14 + 30;
-
     // Footer
     doc.setDrawColor(230, 230, 230);
     doc.line(M, y, W - M, y);
@@ -128,33 +156,34 @@ const DonationComplete = () => {
     doc.setFontSize(9);
     doc.setTextColor(120, 120, 120);
     doc.text("AGSWS — Kolkata, West Bengal, India", M, y);
-    doc.text("support@agsws.org  ·  agsws.org", W - M, y, { align: "right" });
+    doc.text(contactEmail, W - M, y, { align: "right" });
 
     doc.save(`AGSWS-Receipt-${receiptNo}.pdf`);
   };
 
-  const impactItems = gateway === "medical" 
-    ? [{ label: "Medicines Funded", value: `${Math.ceil(amountNum / 500)} months` }, { label: "Patients Supported", value: `${Math.max(1, Math.floor(amountNum / 2000))}` }, { label: "Cause", value: "Medical Aid" }]
-    : [{ label: "Children Supported", value: `${Math.max(1, Math.floor(amountNum / 1500))}` }, { label: "School Days Funded", value: `${Math.ceil(amountNum / 50)}` }, { label: "Cause", value: "Education" }];
+  const copy: Record<PaymentState, { title: string; text: string }> = {
+    demo: { title: `Thank You${name ? `, ${name}` : ""}!`, text: isMonthly ? "You're now a monthly donor." : "Your generosity makes a real difference." },
+    confirmed: { title: `Thank You${name ? `, ${name}` : ""}!`, text: isMonthly ? "You're now a monthly donor: your gift repeats every month." : "Your generosity makes a real difference." },
+    checking: { title: "One moment…", text: "We are confirming your payment with Stripe." },
+    processing: { title: `Thank You${name ? `, ${name}` : ""}`, text: "Stripe is still confirming your payment. Your receipt will reach you by email once it is complete, so please do not pay again." },
+    failed: { title: "The payment did not go through", text: "You have not been charged. You can try again whenever you are ready." },
+    none: { title: "No donation to show", text: "This page appears after a donation. Would you like to make one?" },
+  };
+  const HeroIcon = confirmed ? Check : state === "checking" ? Loader2 : state === "failed" ? XCircle : state === "none" ? Heart : Clock;
 
   return (
-    <main id="main-content" ref={containerRef} className="min-h-screen bg-[var(--bg)]">
+    <main id="main-content" className="min-h-screen bg-[var(--bg)]">
       {/* Hero */}
       <section className="relative pt-24 sm:pt-28 lg:pt-36 pb-12 sm:pb-16 lg:pb-24 overflow-hidden">
         <div className={`absolute inset-0 bg-gradient-to-br ${config.gradient} opacity-95`} />
         <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: "radial-gradient(circle at 1px 1px, white 1px, transparent 0)", backgroundSize: "32px 32px" }} />
         <div className="relative max-w-[600px] mx-auto px-5 sm:px-6 text-center">
           <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 200, damping: 15, delay: 0.2 }} className="w-20 h-20 sm:w-24 sm:h-24 bg-white/10 backdrop-blur-sm rounded-full flex items-center justify-center mx-auto mb-5 sm:mb-6 border border-white/20">
-            <Check size={38} className="text-white sm:hidden" />
-            <Check size={44} className="text-white hidden sm:block" />
+            <HeroIcon size={42} className={`text-white ${state === "checking" ? "animate-spin" : ""}`} aria-hidden="true" />
           </motion.div>
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
-            <h1 className="text-[26px] sm:text-[32px] lg:text-[40px] font-[800] text-white mb-2 tracking-[-0.02em] leading-[1.15]">Thank You, {name}!</h1>
-            <p className="text-white/70 text-[14px] sm:text-[16px]">
-              {isMonthly
-                ? "You're now a monthly donor — your support arrives every month."
-                : "Your generosity is making a real difference."}
-            </p>
+            <h1 className="text-[26px] sm:text-[32px] lg:text-[40px] font-[800] text-white mb-2 tracking-[-0.02em] leading-[1.15]">{copy[state].title}</h1>
+            <p role="status" className="text-white/85 text-[14px] sm:text-[16px] leading-[1.6]">{copy[state].text}</p>
           </motion.div>
         </div>
       </section>
@@ -175,7 +204,7 @@ const DonationComplete = () => {
         )}
 
         {/* Amount Card */}
-        <FadeInUp>
+        {confirmed && <FadeInUp>
           <div className="relative bg-[var(--white)] rounded-[12px] sm:rounded-[14px] border border-[var(--border-color)] shadow-[var(--shadow-lg)] p-6 sm:p-8 mb-5 sm:mb-6 text-center overflow-hidden">
             {/* Slow-breathing aureole behind the amount */}
             <motion.span
@@ -193,30 +222,18 @@ const DonationComplete = () => {
               ₹<CountUp end={amountNum} duration={1.4} separator="," />
               {isMonthly && <span className="text-[18px] sm:text-[22px] font-[700]">/month</span>}
             </p>
-            <p className="relative text-[12px] sm:text-[14px] text-[var(--mid)] mt-1 px-2 break-all">{config.label}{paymentId ? ` • ID: ${paymentId.slice(0, 14)}` : " • Processing"}</p>
+            <p className="relative text-[12px] sm:text-[14px] text-[var(--mid)] mt-1 px-2 break-all">{config.label} • Reference AGSWS-{reference}</p>
           </div>
-        </FadeInUp>
-
-        {/* Impact Grid */}
-        <FadeInUp delay={0.1}>
-          <div className="grid grid-cols-3 gap-2.5 sm:gap-4 mb-5 sm:mb-6">
-            {impactItems.map((item, i) => (
-              <motion.div key={item.label} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 + i * 0.1 }} className="bg-[var(--white)] rounded-[10px] sm:rounded-[12px] border border-[var(--border-color)] shadow-[var(--shadow-card)] p-3 sm:p-5 text-center min-w-0">
-                <p className="text-[14px] sm:text-[20px] font-[800] text-[var(--dark)] leading-[1.2] break-words">{item.value}</p>
-                <p className="text-[9px] sm:text-[10px] text-[var(--light)] uppercase tracking-[0.06em] font-[600] mt-1.5 leading-tight">{item.label}</p>
-              </motion.div>
-            ))}
-          </div>
-        </FadeInUp>
+        </FadeInUp>}
 
         {/* Receipt & Actions */}
-        <FadeInUp delay={0.2}>
+        {confirmed && <FadeInUp delay={0.2}>
           <div className="bg-[var(--white)] rounded-[12px] sm:rounded-[12px] border border-[var(--border-color)] shadow-[var(--shadow-card)] p-5 sm:p-6 mb-5 sm:mb-6">
             <div className="flex items-center gap-3 mb-3 sm:mb-4">
               <ShieldCheck size={18} style={{ color: config.color }} />
               <p className="text-[13px] sm:text-[14px] font-[700] text-[var(--dark)]">Your Donation Receipt</p>
             </div>
-            <p className="text-[12px] sm:text-[13px] text-[var(--mid)] mb-4 sm:mb-5 leading-[1.6]">A confirmation receipt has been emailed to you. You can also print this page for your records.</p>
+            <p className="text-[12px] sm:text-[13px] text-[var(--mid)] mb-4 sm:mb-5 leading-[1.6]">We also send a receipt to your email address. You can save or print one here.</p>
             <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2.5 sm:gap-3">
               <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={downloadReceipt} className="h-[46px] sm:h-[44px] px-6 bg-[var(--yellow)] text-[var(--dark)] font-[600] text-[13px] rounded-full shadow-[var(--shadow-yellow)] flex items-center justify-center gap-2">
                 <Download size={14} /> Download Receipt
@@ -229,14 +246,19 @@ const DonationComplete = () => {
               </a>
             </div>
           </div>
-        </FadeInUp>
+        </FadeInUp>}
 
         {/* Next steps */}
         <FadeInUp delay={0.3}>
           <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3">
-            <Link to={`/track-donation?payment_id=${paymentId || "demo"}`} className="flex-1 h-[50px] sm:h-[52px] bg-[var(--white)] rounded-[10px] sm:rounded-[10px] border border-[var(--border-color)] shadow-[var(--shadow-card)] flex items-center justify-center gap-2 text-[13px] sm:text-[14px] font-[600] text-[var(--teal)] hover:shadow-[var(--shadow-md)] transition-all">
+            {(state === "failed" || state === "none") && (
+              <Link to={shareUrl.replace(window.location.origin, "")} className="flex-1 h-[52px] bg-[var(--yellow)] rounded-[10px] shadow-[var(--shadow-yellow)] flex items-center justify-center gap-2 text-[14px] font-[700] text-[var(--dark)]">
+                <Heart size={16} /> {state === "failed" ? "Try again" : "Donate"}
+              </Link>
+            )}
+            {sessionId && state !== "failed" && <Link to={`/track-donation?payment_id=${sessionId}`} className="flex-1 h-[50px] sm:h-[52px] bg-[var(--white)] rounded-[10px] sm:rounded-[10px] border border-[var(--border-color)] shadow-[var(--shadow-card)] flex items-center justify-center gap-2 text-[13px] sm:text-[14px] font-[600] text-[var(--teal)] hover:shadow-[var(--shadow-md)] transition-all">
               <TrendingUp size={16} /> Track Your Donation
-            </Link>
+            </Link>}
             <Link to="/donor-wall" className="flex-1 h-[50px] sm:h-[52px] bg-[var(--white)] rounded-[10px] sm:rounded-[10px] border border-[var(--border-color)] shadow-[var(--shadow-card)] flex items-center justify-center gap-2 text-[13px] sm:text-[14px] font-[600] text-[var(--teal)] hover:shadow-[var(--shadow-md)] transition-all">
               <Users size={16} /> View Donor Wall
             </Link>

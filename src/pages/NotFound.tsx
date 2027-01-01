@@ -1,20 +1,18 @@
-import { useLocation, Link } from "react-router-dom";
-import { useEffect, useMemo } from "react";
+import { Link } from "react-router-dom";
+import { useMemo } from "react";
 import { motion } from "framer-motion";
-import DonateButton from "@/components/ui/DonateButton";
 import { useDonateOverlay } from "@/contexts/DonateOverlayContext";
 import { useSEO } from "@/hooks/useSEO";
 import { useGoldenAgeEnabled, isGoldenAgePath } from '@/hooks/useFeatureFlags';
 
 const causes = [
-  { title: "Medical Aid & Hospital Support", desc: "Fund emergency care, surgeries, and medicines for patients in Kolkata.", raised: 320000, goal: 500000, to: "/donate/medical", color: "teal" },
-  { title: "Education Support", desc: "Sponsor a child's full school year — books, fees, and meals.", raised: 180000, goal: 300000, to: "/donate/education", color: "purple" },
-  { title: "GoldenAge Care", desc: "Enable remote elderly care enrollment for NRK families.", raised: 45000, goal: 100000, to: "/register-parent", color: "yellow" },
+  { title: "Medical Aid & Hospital Support", desc: "Fund emergency care, surgeries, and medicines for patients in Kolkata.", to: "/donate/medical", color: "teal" },
+  { title: "Education Support", desc: "Sponsor a child's full school year — books, fees, and meals.", to: "/donate/education", color: "purple" },
+  { title: "GoldenAge Care", desc: "Enable remote elderly care enrollment for NRK families.", to: "/register-parent", color: "yellow" },
 ];
 
 const NotFound = () => {
-  const location = useLocation();
-  useSEO("Page Not Found", "The page you're looking for doesn't exist. Explore AGSWS causes and donate to support medical aid, education, and elderly care.");
+  useSEO("Page Not Found", "The page you're looking for doesn't exist.", { noindex: true });
   const { openOverlay } = useDonateOverlay();
   const goldenAgeEnabled = useGoldenAgeEnabled();
   // Never suggest a programme that is switched off in Admin → GoldenAge Care On / Off.
@@ -24,14 +22,9 @@ const NotFound = () => {
     // Re-roll once the flag arrives, so a hidden programme is never left on screen.
     [goldenAgeEnabled], // eslint-disable-line react-hooks/exhaustive-deps
   );
-  const pct = Math.round((randomCause.raised / randomCause.goal) * 100);
-
-  useEffect(() => {
-    console.error("404 Error: User attempted to access non-existent route:", location.pathname);
-  }, [location.pathname]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-teal-dark via-teal to-teal-dark relative overflow-hidden">
+    <main id="main-content" className="flex min-h-screen items-center justify-center bg-gradient-to-br from-teal-dark via-teal to-teal-dark relative overflow-hidden">
       {/* Animated SVG circle */}
       <svg className="absolute w-[300px] h-[300px]" viewBox="0 0 300 300">
         <motion.circle
@@ -63,23 +56,14 @@ const NotFound = () => {
         {/* Random cause */}
         <div className="bg-card rounded-xl p-6 text-left shadow-brand-lg">
           <p className="text-xs font-medium text-text-light mb-2">While you're here — a cause that needs support:</p>
-          <h3 className="font-bold text-text-dark mb-1">{randomCause.title}</h3>
+          <h2 className="font-bold text-text-dark mb-1">{randomCause.title}</h2>
           <p className="text-sm text-text-mid mb-4">{randomCause.desc}</p>
-          <div className="mb-2">
-            <div className="flex justify-between text-xs text-text-mid mb-1">
-              <span>₹{(randomCause.raised / 100000).toFixed(1)}L raised</span>
-              <span>{pct}%</span>
-            </div>
-            <div className="h-2 bg-border rounded-full overflow-hidden">
-              <div className="h-full bg-teal rounded-full" style={{ width: `${pct}%` }} />
-            </div>
-          </div>
-          <Link to={randomCause.to}>
-            <DonateButton className="w-full py-2.5 text-sm mt-3">Donate to This Cause →</DonateButton>
+          <Link to={randomCause.to} className="flex w-full items-center justify-center rounded-full bg-yellow py-2.5 text-sm font-semibold text-text-dark">
+            Donate to This Cause →
           </Link>
         </div>
       </div>
-    </div>
+    </main>
   );
 };
 

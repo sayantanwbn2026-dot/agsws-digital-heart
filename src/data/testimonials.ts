@@ -1,4 +1,8 @@
-export const testimonials = [
+import { IS_DEMO } from "@/lib/demo-mode";
+
+// Sample content for the prototype. A live build gets an empty list, so nothing
+// invented is ever published: see lib/sample-content.ts.
+export const testimonials = IS_DEMO ? [
   {
     quote: "I live in Dubai and my parents are in Kolkata. AGSWS gives me peace of mind I never thought possible. When my father had a medical emergency, they were there before I could even book a flight.",
     author: "Amit Roy",
@@ -29,4 +33,4 @@ export const testimonials = [
     role: "Parent of Registered Elder",
     initials: "VD",
   },
-];
+] : [];

@@ -5,6 +5,8 @@ import ImagePlaceholder from "@/components/ui/ImagePlaceholder";
 import { motion } from "framer-motion";
 import { useCMSList } from "@/hooks/useCMSList";
 import { team as staticTeam } from "@/data/team";
+import EmptyState from "@/components/ui/EmptyState";
+import { Link } from "react-router-dom";
 import { Users, Sparkles } from "lucide-react";
 
 type Member = {
@@ -62,12 +64,18 @@ const Members = () => {
           <FadeInUp>
             <div className="flex items-center justify-center gap-2 mb-8 sm:mb-12">
               <span className="w-8 h-[1px] bg-[var(--teal)]/30" />
-              <span className="text-[10px] font-[700] uppercase tracking-[0.18em] text-[var(--teal)] flex items-center gap-1.5">
+              <h2 className="text-[10px] font-[700] uppercase tracking-[0.18em] text-[var(--teal)] flex items-center gap-1.5 before:hidden">
                 <Sparkles size={11} /> Meet the team
-              </span>
+              </h2>
               <span className="w-8 h-[1px] bg-[var(--teal)]/30" />
             </div>
           </FadeInUp>
+
+          {members.length === 0 && (
+            <EmptyState icon={Users} title="Meet us soon" text="Our team will be introduced here. You are welcome to get in touch or to join us as a volunteer.">
+              <Link to="/contact" className="rounded-full bg-[var(--teal)] px-6 py-2.5 text-[13px] font-[600] text-white">Contact us</Link>
+            </EmptyState>
+          )}
 
           <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6 lg:gap-7">
             {members.map((m, i) => (
@@ -122,13 +130,6 @@ const Members = () => {
               </FadeInUp>
             ))}
           </div>
-
-          {members.length === 0 && (
-            <div className="text-center py-20 text-[var(--mid)]">
-              <Users size={36} className="text-[var(--border-color)] mx-auto mb-3" />
-              <p className="text-sm">Team members will appear here soon.</p>
-            </div>
-          )}
         </div>
       </section>
     </main>

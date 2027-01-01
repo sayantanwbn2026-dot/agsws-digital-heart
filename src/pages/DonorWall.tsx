@@ -3,7 +3,8 @@ import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import FadeInUp from "@/components/ui/FadeInUp";
 import PageHero from "@/components/layout/PageHero";
-import { supabase } from "@/integrations/supabase/client";
+import { Link } from "react-router-dom";
+import { sampleList, sample } from "@/lib/sample-content";
 import { Heart, BookOpen, Users, TrendingUp } from "lucide-react";
 import { useCMSSection } from "@/hooks/useCMSSection";
 import { dedupedJsonFetch } from "@/lib/request-dedupe";
@@ -25,13 +26,13 @@ function getGatewayInfo(gateway: string) {
 }
 
 const defaultWall = {
-  filters: ["All", "Medical Aid", "Education", "Registration"],
-  summary_stats: [
+  filters: sample(["All", "Medical Aid", "Education", "Registration"], ["All", "Medical Aid", "Education"]),
+  summary_stats: sampleList<any>([
   { icon: Users, label: "Total Donors", value: "2,847", color: "var(--teal)" },
   { icon: TrendingUp, label: "This Month", value: "124", color: "var(--yellow)" },
   { icon: Heart, label: "Cities", value: "42", color: "var(--purple)" },
-  ],
-  footer_count: "2,847",
+  ]),
+  footer_count: sample("2,847", ""),
   footer_text: "donors on this wall",
 };
 
@@ -65,33 +66,6 @@ const DonorWall = () => {
 
   useEffect(() => { loadWall(); }, []);
 
-  useEffect(() => {
-    const channel = supabase
-      .channel("donor-wall-live")
-      .on("postgres_changes", {
-        event: "UPDATE",
-        schema: "public",
-        table: "donations",
-        filter: "status=eq.succeeded",
-      }, (payload: any) => {
-        const row = payload.new;
-        if (!row?.show_on_wall) return;
-        const first = (row.donor_name ?? "").split(" ")[0] || "Anonymous";
-        setEntries(prev => [{
-          id: row.id,
-          donor_first_name: first,
-          name: first,
-          city: row.metadata?.city || "India",
-          gateway: row.cause,
-          amount: Math.round((row.amount_cents || 0) / 100),
-          time: "Just now",
-          created_at: row.created_at,
-        }, ...prev]);
-      })
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, []);
-
   const filtered = gateway
     ? entries.filter(d => (d.gateway ?? "").toLowerCase().includes(gateway.toLowerCase().split(" ")[0]))
     : entries;
@@ -104,7 +78,7 @@ const DonorWall = () => {
         <div className="max-w-[var(--container)] mx-auto px-4 sm:px-[var(--container-px)]">
           
           {/* Summary stats */}
-          <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-6 sm:mb-10">
+          {summaryStats.length > 0 && <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-6 sm:mb-10">
             {summaryStats.map((s, i) => (
               <FadeInUp key={s.label} delay={i * 0.08}>
                 <div className="bg-white rounded-[var(--radius-xl)] border border-[var(--border-color)] p-3 sm:p-5 text-center shadow-[var(--shadow-card)]">
@@ -116,7 +90,7 @@ const DonorWall = () => {
                 </div>
               </FadeInUp>
             ))}
-          </div>
+          </div>}
 
           {/* Filters */}
           <div className="flex gap-2 mb-6 sm:mb-8 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap scrollbar-none [mask-image:linear-gradient(to_right,black_90%,transparent)] sm:[mask-image:none]">
@@ -154,7 +128,7 @@ const DonorWall = () => {
                       {displayName[0]?.toUpperCase()}
                     </div>
                     <div className="min-w-0">
-                      <p className="font-[600] text-[14px] text-[var(--dark)] truncate">{displayName} from {d.city}</p>
+                      <p className="font-[600] text-[14px] text-[var(--dark)] truncate">{displayName}{d.city ? ` from ${d.city}` : ""}</p>
                       <div className="flex items-center gap-2 mt-0.5">
                         <span className="w-[6px] h-[6px] rounded-full flex-shrink-0" style={{ backgroundColor: gw.color }} />
                         <span className="text-[12px] text-[var(--light)]">{d.gateway}</span>
@@ -167,9 +141,18 @@ const DonorWall = () => {
             })}
           </div>
 
-          <FadeInUp className="text-center mt-14">
+          {!loading && filtered.length === 0 && (
+            <div className="text-center py-14">
+              <Heart size={32} className="text-[var(--teal)] mx-auto mb-4" />
+              <h2 className="text-[20px] font-[700] text-[var(--dark)] mb-2">The first names will appear here</h2>
+              <p className="text-[14px] text-[var(--mid)] mb-6">Donors who choose to be listed are shown by first name.</p>
+              <Link to="/donate/medical" className="inline-flex rounded-full bg-[var(--yellow)] px-7 py-3 text-[14px] font-[700] text-[var(--dark)]">Make a donation</Link>
+            </div>
+          )}
+
+          {cms.footer_count && <FadeInUp className="text-center mt-14">
             <p className="text-[14px] text-[var(--mid)]">Join <strong className="text-[var(--teal)] font-[700]">{cms.footer_count}</strong> {cms.footer_text}</p>
-          </FadeInUp>
+          </FadeInUp>}
         </div>
       </section>
     </main>

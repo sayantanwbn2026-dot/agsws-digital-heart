@@ -41,7 +41,7 @@ async function pingFn(path: string): Promise<Omit<Check, "id" | "label" | "group
 }
 
 const SystemHealth = () => {
-  useSEO("System Health · AGSWS", "Live status of database tables and edge functions used by the website.");
+  useSEO("System Health · AGSWS", "Live status of database tables and edge functions used by the website.", { noindex: true });
   const [checks, setChecks] = useState<Check[]>([]);
   const [running, setRunning] = useState(false);
   const [lastRun, setLastRun] = useState<Date | null>(null);

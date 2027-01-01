@@ -14,49 +14,51 @@ import ReadingProgress from "@/components/ui/ReadingProgress";
 import AutoTOC from "@/components/ui/AutoTOC";
 import { TealBlob, YellowBlob } from "@/components/blobs/Blobs";
 import { useRef } from "react";
+import { Link } from "react-router-dom";
+import { sample, sampleList } from "@/lib/sample-content";
 
 const iconMapValues: Record<string, any> = { Heart, Target, Eye };
 const iconMapDocs: Record<string, any> = { Building2, FileCheck, Award, Globe };
 
-const defaultTimeline = [
+const defaultTimeline = sampleList([
   { year: "2020", event: "AGSWS founded in Kolkata with a team of 4 volunteers." },
   { year: "2021", event: "Launched Medical Aid program — 200 patients supported in Year 1." },
   { year: "2022", event: "Education Support launched — first community library opened." },
   { year: "2023", event: "Parent Registration program introduced for NRKs." },
   { year: "2024", event: "Crossed 2,400 patients and 850 children supported." },
   { year: "2025", event: "Expanded to 6 partner hospitals and 12 school partnerships." },
-];
+]);
 
-const defaultDocs = [
+const defaultDocs: { icon: string; title: string; detail: string; sub: string; url?: string }[] = sampleList([
   { icon: "Building2", title: "NGO Registration", detail: "Reg. No: WB/SOC/2020/1234", sub: "Societies Registration Act" },
   { icon: "FileCheck", title: "Annual Audit", detail: "FY 2024 audited by registered CA firm", sub: "Available in Resources" },
   { icon: "Award", title: "Quarterly Reporting", detail: "Public financial breakdowns", sub: "Updated every quarter" },
   { icon: "Globe", title: "FCRA Status", detail: "Application Pending", sub: "Foreign contribution regulation" },
-];
+]);
 
 const defaultValues = [
   { icon: "Heart", title: "Compassion First", desc: "Every decision starts with empathy for those we serve." },
-  { icon: "Target", title: "Direct Impact", desc: "100% of donations reach beneficiaries. Zero overhead waste." },
-  { icon: "Eye", title: "Full Transparency", desc: "Real-time tracking, quarterly reports, and open financials." },
+  { icon: "Target", title: "Direct Impact", desc: "We work with families in person, close to where they live." },
+  { icon: "Eye", title: "Openness", desc: "We say plainly what we do, and what your donation is for." },
 ];
 
 const defaultMission = {
   mission_label: "Our Mission",
   mission_quote: '"We believe every human being — regardless of economic status — deserves dignity, care, and opportunity."',
-  body_p1: "The Ascension Group Social Welfare Society was born from a simple observation: thousands of elderly parents in Kolkata live alone while their children work in cities across India and the world. When a medical emergency strikes, there's often no one to help.",
-  body_p2: "We built AGSWS to bridge that gap — not just for emergencies, but for the everyday dignity of healthcare and education that every family deserves.",
-  founder_initial: "R",
-  founder_name: "Rajesh Kumar Sharma",
-  founder_role: "Founder & President, AGSWS",
+  body_p1: sample("The Ascension Group Social Welfare Society was born from a simple observation: thousands of elderly parents in Kolkata live alone while their children work in cities across India and the world. When a medical emergency strikes, there's often no one to help.", "The Ascension Group Social Welfare Society works with families in Kolkata who struggle to afford medical care and schooling."),
+  body_p2: sample("We built AGSWS to bridge that gap — not just for emergencies, but for the everyday dignity of healthcare and education that every family deserves.", "We help with treatment and medicines when someone falls ill, and with the fees, books and support that keep a child in school."),
+  founder_initial: sample("R", ""),
+  founder_name: sample("Rajesh Kumar Sharma", ""),
+  founder_role: sample("Founder & President, AGSWS", ""),
 };
 
 const defaultCounters = {
-  items: [
+  items: sampleList([
     { value: "5+", label: "Years Active" },
     { value: "2,400+", label: "Patients Aided" },
     { value: "850+", label: "Students Supported" },
     { value: "120+", label: "Families Registered" },
-  ],
+  ]),
 };
 
 const defaultCTA = {
@@ -69,7 +71,7 @@ const defaultCTA = {
 };
 
 const About = () => {
-  useSEO("About Us", "Learn about AGSWS — our mission, team, and journey of impact in Kolkata.");
+  useSEO("About Us", "Learn about AGSWS — who we are and what we do in Kolkata.");
   const parallaxRef = useRef(null);
   const { data: cmsTeam } = useCMSList<any>('cms_team', [], { orderBy: { column: 'sort_order' } });
   const { data: mission } = useCMSSection<typeof defaultMission>('about_mission', defaultMission);
@@ -87,8 +89,8 @@ const About = () => {
   const timeline = timelineData.items ?? defaultTimeline;
   const docs = docsData.items ?? defaultDocs;
   const team = cmsTeam.length ? cmsTeam.map((m: any) => ({
-    name: m.name, role: m.role, bio: m.bio, initials: m.name?.split(' ').map((w: string) => w[0]).join('').slice(0, 2) ?? '', color: 'teal'
-  })) : staticTeam;
+    name: m.name, role: m.role, bio: m.bio, image: m.image, initials: m.name?.split(' ').map((w: string) => w[0]).join('').slice(0, 2) ?? '', color: 'teal'
+  })) : staticTeam.map((m) => ({ ...m, image: "" }));
   const { scrollYProgress } = useScroll({ target: parallaxRef, offset: ["start end", "end start"] });
   const parallaxY = useTransform(scrollYProgress, [0, 1], [-40, 40]);
 
@@ -98,7 +100,7 @@ const About = () => {
       <PageHero
         title="About Us"
         label="Our Story"
-        subtitle="Learn about AGSWS — our mission, team, and journey of impact in Kolkata."
+        subtitle="Learn about AGSWS — who we are and what we do in Kolkata."
         breadcrumb={[{ label: "Home", href: "/" }, { label: "About" }]}
       />
 
@@ -120,13 +122,13 @@ const About = () => {
             <FadeInUp delay={0.15}>
               <p className="text-[15px] text-[var(--mid)] leading-[1.8] mb-6">{mission.body_p1}</p>
               <p className="text-[15px] text-[var(--mid)] leading-[1.8] mb-6">{mission.body_p2}</p>
-              <div className="flex items-center gap-4 pt-2">
-                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[var(--teal)] to-[var(--teal-dark)] flex items-center justify-center text-white font-[700] text-[16px]">{mission.founder_initial}</div>
+              {mission.founder_name && <div className="flex items-center gap-4 pt-2">
+                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[var(--teal)] to-[var(--teal-dark)] flex items-center justify-center text-white font-[700] text-[16px]">{mission.founder_initial || mission.founder_name[0]}</div>
                 <div>
                   <p className="font-[700] text-[var(--dark)] text-[15px]">{mission.founder_name}</p>
                   <p className="text-[12px] text-[var(--light)]">{mission.founder_role}</p>
                 </div>
-              </div>
+              </div>}
             </FadeInUp>
           </div>
 
@@ -143,7 +145,7 @@ const About = () => {
                     <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[var(--teal)] to-[var(--teal-dark)] flex items-center justify-center mb-5 shadow-[0_8px_20px_rgba(31,154,168,0.2)]">
                       <Icon size={24} className="text-white" />
                     </div>
-                    <h4 className="text-[18px] font-[700] text-[var(--dark)] mb-2">{v.title}</h4>
+                    <h3 className="text-[18px] font-[700] text-[var(--dark)] mb-2">{v.title}</h3>
                     <p className="text-[14px] text-[var(--mid)] leading-[1.7]">{v.desc}</p>
                   </motion.div>
                 </FadeInUp>
@@ -154,7 +156,7 @@ const About = () => {
       </section>
 
       {/* Counter Band */}
-      <section id="impact" data-toc-label="Impact" className="bg-gradient-to-r from-[var(--teal-dark)] to-[var(--teal)] py-16">
+      {counters.length > 0 && <section id="impact" data-toc-label="Impact" className="bg-gradient-to-r from-[var(--teal-dark)] to-[var(--teal)] py-16">
         <div className="max-w-[1000px] mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-8">
           {counters.map((s: any, i: number) => (
             <motion.div
@@ -169,10 +171,10 @@ const About = () => {
             </motion.div>
           ))}
         </div>
-      </section>
+      </section>}
 
       {/* Timeline */}
-      <section id="journey" data-toc-label="Journey" className="bg-[var(--bg)] py-20 lg:py-28">
+      {timeline.length > 0 && <section id="journey" data-toc-label="Journey" className="bg-[var(--bg)] py-20 lg:py-28">
         <div className="max-w-[800px] mx-auto px-6">
           <SectionHeader label="Our Journey" title="Milestones of Impact" />
           {/* Rows slide in from ±30px; `clip` keeps that pre-animation offset from
@@ -185,10 +187,10 @@ const About = () => {
             ))}
           </div>
         </div>
-      </section>
+      </section>}
 
       {/* Team */}
-      <section id="team" data-toc-label="Team" className="bg-card py-20 lg:py-28">
+      {team.length > 0 && <section id="team" data-toc-label="Team" className="bg-card py-20 lg:py-28">
         <div className="max-w-[1200px] mx-auto px-6">
           <SectionHeader label="Our Team" title="The People Behind AGSWS" />
           <StaggerContainer staggerDelay={0.08} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -201,19 +203,21 @@ const About = () => {
               >
                 <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[var(--teal)] to-[var(--teal-dark)] opacity-0 group-hover:opacity-100 transition-opacity" />
                 <div className="w-[90px] h-[90px] rounded-full overflow-hidden mx-auto mb-5 border-4 border-white shadow-md relative">
-                  <ImagePlaceholder category="community" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
+                  {member.image
+                    ? <img src={member.image} alt="" loading="lazy" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
+                    : <ImagePlaceholder category="community" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />}
                 </div>
-                <h4 className="font-[700] text-[17px] text-[var(--dark)] mb-1">{member.name}</h4>
+                <h3 className="font-[700] text-[17px] text-[var(--dark)] mb-1">{member.name}</h3>
                 <p className="text-[10px] uppercase tracking-[0.1em] font-[700] text-[var(--teal)] mb-3">{member.role}</p>
                 <p className="text-[13px] text-[var(--mid)] leading-relaxed">{member.bio}</p>
               </motion.div>
             ))}
           </StaggerContainer>
         </div>
-      </section>
+      </section>}
 
       {/* Legal */}
-      <section id="legal" data-toc-label="Legal" className="bg-[var(--bg)] py-20 lg:py-28">
+      {docs.length > 0 && <section id="legal" data-toc-label="Legal" className="bg-[var(--bg)] py-20 lg:py-28">
         <div className="max-w-[1200px] mx-auto px-6">
           <SectionHeader label="Legal & Compliance" title="Transparency Documents" />
           <StaggerContainer staggerDelay={0.08} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -226,18 +230,20 @@ const About = () => {
                   className="bg-white rounded-[10px] border border-[var(--border-color)] shadow-[var(--shadow-card)] p-6 transition-shadow"
                 >
                   <Icon size={28} className="text-[var(--teal)] mb-4" />
-                  <h4 className="font-[700] text-[var(--dark)] mb-1 text-[15px]">{doc.title}</h4>
+                  <h3 className="font-[700] text-[var(--dark)] mb-1 text-[15px]">{doc.title}</h3>
                   <p className="text-[13px] font-[600] text-[var(--dark)]">{doc.detail}</p>
                   <p className="text-[11px] text-[var(--light)] mt-1">{doc.sub}</p>
-                  <button className="mt-4 text-[12px] font-[600] text-[var(--teal)] border border-[var(--teal)]/30 px-4 py-1.5 rounded-full hover:bg-[var(--teal-light)] transition-colors">
-                    View Document
-                  </button>
+                  {doc.url && (
+                    <a href={doc.url} target="_blank" rel="noopener noreferrer" className="inline-block mt-4 text-[12px] font-[600] text-[var(--teal)] border border-[var(--teal)]/30 px-4 py-1.5 rounded-full hover:bg-[var(--teal-light)] transition-colors">
+                      View Document
+                    </a>
+                  )}
                 </motion.div>
               );
             })}
           </StaggerContainer>
         </div>
-      </section>
+      </section>}
 
       {/* CTA */}
       <section id="join" data-toc-label="Join us" className="bg-gradient-to-br from-[#0D1B1C] via-[var(--teal-dark)] to-[#0F1F20] py-20">
@@ -246,12 +252,12 @@ const About = () => {
             <h2 className="text-[28px] lg:text-[36px] font-[800] text-white tracking-[-0.02em] mb-4">{ctaData.heading}</h2>
             <p className="text-[15px] text-white/70 leading-relaxed mb-8">{ctaData.subtitle}</p>
             <div className="flex flex-col sm:flex-row justify-center gap-4">
-              <a href={ctaData.primary_link} className="px-8 py-4 bg-[var(--yellow)] text-[var(--dark)] font-[700] text-[14px] rounded-full hover:shadow-[var(--shadow-yellow)] transition-all flex items-center justify-center gap-2">
+              <Link to={ctaData.primary_link} className="px-8 py-4 bg-[var(--yellow)] text-[var(--dark)] font-[700] text-[14px] rounded-full hover:shadow-[var(--shadow-yellow)] transition-all flex items-center justify-center gap-2">
                 {ctaData.primary_label} <ArrowRight size={16} />
-              </a>
-              <a href={ctaData.secondary_link} className="px-8 py-4 border border-white/20 text-white font-[600] text-[14px] rounded-full hover:bg-white/[0.06] transition-all text-center">
+              </Link>
+              <Link to={ctaData.secondary_link} className="px-8 py-4 border border-white/20 text-white font-[600] text-[14px] rounded-full hover:bg-white/[0.06] transition-all text-center">
                 {ctaData.secondary_label}
-              </a>
+              </Link>
             </div>
           </motion.div>
         </div>

@@ -124,7 +124,7 @@ const Navbar = () => {
             <span className="flex flex-col justify-center leading-none lg:hidden xl:flex" aria-hidden="true">
               <span className="text-[15px] sm:text-[17px] uppercase tracking-[0.09em] leading-none whitespace-nowrap text-[var(--dark)]" style={{ fontFamily: "var(--font-brand)" }}>{brand.name}</span>
               {brand.descriptor && (
-                <span className="text-[8.5px] sm:text-[9.5px] font-medium uppercase tracking-[0.14em] leading-none mt-[6px] whitespace-nowrap text-[var(--mid)]">{brand.descriptor}</span>
+                <span className="text-[9.5px] sm:text-[10.5px] uppercase tracking-[0.12em] leading-none mt-[6px] whitespace-nowrap text-[var(--mid)]" style={{ fontFamily: "var(--font-brand)" }}>{brand.descriptor}</span>
               )}
             </span>
           </Link>

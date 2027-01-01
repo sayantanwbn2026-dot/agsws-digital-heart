@@ -10,10 +10,10 @@ import PageHero from "@/components/layout/PageHero";
 
 const highlightMatch = (text: string, query: string) => {
   if (!query.trim()) return text;
-  const regex = new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi");
+  const regex = new RegExp(`(${query.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi");
   const parts = text.split(regex);
   return parts.map((part, i) =>
-    regex.test(part) ? <mark key={i} className="bg-[var(--yellow-light)] text-[var(--dark)] rounded-sm px-0.5">{part}</mark> : part
+    i % 2 === 1 ? <mark key={i} className="bg-[var(--yellow-light)] text-[var(--dark)] rounded-sm px-0.5">{part}</mark> : part
   );
 };
 
@@ -22,9 +22,9 @@ const SearchPage = () => {
   const initialQ = params.get("q") || "";
   const [query, setQuery] = useState(initialQ);
   const results = useSearch(query);
-  useSEO(`Search: ${query || "..."}`, "Search AGSWS stories, events, FAQs, and resources.");
+  useSEO(query.trim() ? `Search: ${query.trim()}` : "Search", "Search AGSWS stories, events, FAQs, and resources.", { noindex: true });
 
-  const suggestions = ["medical", "education", "elderly", "Kolkata", "donate", ...(useGoldenAgeEnabled() ? ["parent registration"] : [])];
+  const suggestions = ["medical", "education", "donate", "volunteer", "Kolkata", ...(useGoldenAgeEnabled() ? ["parent registration"] : [])];
 
   return (
     <main id="main-content">
@@ -40,6 +40,8 @@ const SearchPage = () => {
           >
             <SearchIcon size={20} className="absolute left-5 top-1/2 -translate-y-1/2 text-[var(--light)]" />
             <input
+              type="search"
+              aria-label="Search the site"
               value={query}
               onChange={e => setQuery(e.target.value)}
               placeholder="Search stories, campaigns, events, FAQs..."
@@ -92,11 +94,11 @@ const SearchPage = () => {
 
           {results.stories.length > 0 && (
             <FadeInUp className="mb-8">
-              <h3 className="text-[11px] font-[600] text-[var(--teal)] uppercase tracking-[0.1em] mb-4">Stories ({results.stories.length})</h3>
+              <h2 className="text-[11px] font-[600] text-[var(--teal)] uppercase tracking-[0.1em] mb-4">Stories ({results.stories.length})</h2>
               <div className="space-y-3">
                 {results.stories.map(s => (
                   <Link key={s.slug} to={`/blog/${s.slug}`} className="block bg-white rounded-[10px] border border-[var(--border-color)] p-5 shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-md)] hover:-translate-y-0.5 transition-all">
-                    <h4 className="font-[600] text-[var(--dark)] text-[15px]">{highlightMatch(s.title, query)}</h4>
+                    <h3 className="font-[600] text-[var(--dark)] text-[15px]">{highlightMatch(s.title, query)}</h3>
                     <p className="text-[13px] text-[var(--mid)] mt-1.5 line-clamp-2">{highlightMatch(s.excerpt, query)}</p>
                   </Link>
                 ))}
@@ -106,11 +108,11 @@ const SearchPage = () => {
 
           {results.faqs.length > 0 && (
             <FadeInUp className="mb-8">
-              <h3 className="text-[11px] font-[600] text-[var(--teal)] uppercase tracking-[0.1em] mb-4">FAQs ({results.faqs.length})</h3>
+              <h2 className="text-[11px] font-[600] text-[var(--teal)] uppercase tracking-[0.1em] mb-4">FAQs ({results.faqs.length})</h2>
               <div className="space-y-3">
                 {results.faqs.map((f, i) => (
                   <Link key={i} to="/faq" className="block bg-white rounded-[10px] border border-[var(--border-color)] p-5 shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-md)] hover:-translate-y-0.5 transition-all">
-                    <h4 className="font-[600] text-[var(--dark)] text-[15px]">{highlightMatch(f.question, query)}</h4>
+                    <h3 className="font-[600] text-[var(--dark)] text-[15px]">{highlightMatch(f.question, query)}</h3>
                     <p className="text-[13px] text-[var(--mid)] mt-1.5 line-clamp-2">{highlightMatch(f.answer, query)}</p>
                   </Link>
                 ))}
@@ -120,11 +122,11 @@ const SearchPage = () => {
 
           {results.events.length > 0 && (
             <FadeInUp className="mb-8">
-              <h3 className="text-[11px] font-[600] text-[var(--teal)] uppercase tracking-[0.1em] mb-4">Events ({results.events.length})</h3>
+              <h2 className="text-[11px] font-[600] text-[var(--teal)] uppercase tracking-[0.1em] mb-4">Events ({results.events.length})</h2>
               <div className="space-y-3">
                 {results.events.map(e => (
                   <Link key={e.id} to="/events" className="block bg-white rounded-[10px] border border-[var(--border-color)] p-5 shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-md)] hover:-translate-y-0.5 transition-all">
-                    <h4 className="font-[600] text-[var(--dark)] text-[15px]">{highlightMatch(e.title, query)}</h4>
+                    <h3 className="font-[600] text-[var(--dark)] text-[15px]">{highlightMatch(e.title, query)}</h3>
                     <p className="text-[13px] text-[var(--mid)] mt-1.5 line-clamp-2">{highlightMatch(e.description, query)}</p>
                   </Link>
                 ))}
@@ -134,11 +136,11 @@ const SearchPage = () => {
 
           {results.resources.length > 0 && (
             <FadeInUp className="mb-8">
-              <h3 className="text-[11px] font-[600] text-[var(--teal)] uppercase tracking-[0.1em] mb-4">Resources ({results.resources.length})</h3>
+              <h2 className="text-[11px] font-[600] text-[var(--teal)] uppercase tracking-[0.1em] mb-4">Resources ({results.resources.length})</h2>
               <div className="space-y-3">
                 {results.resources.map((r, i) => (
                   <Link key={i} to="/resources" className="block bg-white rounded-[10px] border border-[var(--border-color)] p-5 shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-md)] hover:-translate-y-0.5 transition-all">
-                    <h4 className="font-[600] text-[var(--dark)] text-[15px]">{highlightMatch(r.title, query)}</h4>
+                    <h3 className="font-[600] text-[var(--dark)] text-[15px]">{highlightMatch(r.title, query)}</h3>
                     <p className="text-[13px] text-[var(--mid)] mt-1.5 line-clamp-2">{highlightMatch(r.description, query)}</p>
                   </Link>
                 ))}

@@ -1,8 +1,10 @@
 import LegalLayout from "./LegalLayout";
 import { useGoldenAgeEnabled } from "@/hooks/useFeatureFlags";
+import { useSiteContact } from "@/hooks/useSiteContact";
 
 const RefundPolicy = () => {
   const goldenAge = useGoldenAgeEnabled();
+  const { email } = useSiteContact();
   return (
   <LegalLayout
     title="Refund Policy"
@@ -26,7 +28,7 @@ const RefundPolicy = () => {
 
     <h2>3. How to Request a Refund</h2>
     <p>
-      Email <a href="mailto:contact@agsws.org">contact@agsws.org</a> within 14 days of the transaction
+      Email <a href={`mailto:${email}`}>{email}</a> within 14 days of the transaction
       with: donation reference number, donor name, transaction date, amount, and reason. Include any
       supporting evidence (bank statement screenshot, etc.).
     </p>
@@ -52,8 +54,7 @@ const RefundPolicy = () => {
 
     <h2>7. Contact</h2>
     <p>
-      Questions about refunds? Reach us at <a href="mailto:contact@agsws.org">contact@agsws.org</a> or
-      call our office during business hours.
+      Questions about refunds? Reach us at <a href={`mailto:${email}`}>{email}</a>.
     </p>
   </LegalLayout>
   );

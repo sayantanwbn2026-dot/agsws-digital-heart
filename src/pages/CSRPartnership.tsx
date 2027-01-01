@@ -8,7 +8,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Heart, BookOpen, Users, ShieldCheck, FileText, CheckCircle, Building } from "lucide-react";
 import { PremiumInput, PremiumSelect, PremiumCard, PremiumButton } from "@/components/ui/PremiumFormElements";
-import { supabase } from "@/integrations/supabase/client";
+import { submitApplication } from "@/lib/public-submit";
+import { useCMSSection } from "@/hooks/useCMSSection";
+import { useGoldenAgeEnabled } from "@/hooks/useFeatureFlags";
+import { sample } from "@/lib/sample-content";
+import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import { isValidEmail, isValidIndianPhone } from "@/lib/validation";
 
@@ -28,14 +32,29 @@ const csrSchema = z.object({
   consent: z.boolean().refine(v => v, "Required"),
 });
 
-const csrAreas = [
-  { icon: Heart, title: "Healthcare CSR", desc: "Schedule VII (i) — Health, sanitation, and preventive care", color: "var(--teal)" },
-  { icon: BookOpen, title: "Education CSR", desc: "Schedule VII (ii) — Promoting education and livelihood", color: "var(--purple)" },
-  { icon: Users, title: "Elderly Care", desc: "Schedule VII (iii) — Measures for senior citizen welfare", color: "var(--beige)" },
-];
+const areaIcons: Record<string, typeof Heart> = { Heart, BookOpen, Users, Building };
+
+const defaultCsr = {
+  hero_label: "CSR Partnership",
+  hero_title: "Partner With AGSWS",
+  hero_subtitle: "Put your company's CSR budget to work for families in Kolkata.",
+  badges: sample(["Schedule VII Compliant", "Registered NGO"], [] as string[]),
+  areas: [
+    { icon: "Heart", title: "Healthcare", desc: "Health, sanitation and preventive care: Schedule VII (i) of the Companies Act", color: "var(--teal)" },
+    { icon: "BookOpen", title: "Education", desc: "Promoting education and livelihood skills: Schedule VII (ii)", color: "var(--purple)" },
+    { icon: "Users", title: "Community Welfare", desc: "Measures that reduce inequality, including care for senior citizens: Schedule VII (iii)", color: "var(--beige)" },
+  ],
+  industries: ["Technology", "Finance", "Manufacturing", "Healthcare", "FMCG", "Real Estate", "Other"],
+  budgets: ["Below ₹5 Lakh", "₹5L–₹25L", "₹25L–₹1 Cr", "Above ₹1 Cr"],
+  timelines: ["This Quarter", "This Financial Year", "Next Year", "Flexible"],
+  success_heading: "Proposal sent",
+  success_text: "Thank you. Our team will read your proposal and write to you.",
+};
 
 const CSRPartnership = () => {
   useSEO("CSR Partnership", "Partner with AGSWS for meaningful CSR impact.");
+  const { data: cms } = useCMSSection<typeof defaultCsr>("csr_page", defaultCsr);
+  const goldenAge = useGoldenAgeEnabled();
   const [step, setStep] = useState(1);
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -80,22 +99,15 @@ const CSRPartnership = () => {
         values.focusVolunteering && "Volunteering",
       ].filter(Boolean);
 
-      const { data: row, error } = await supabase.functions.invoke('public-submit', {
-        body: {
-          kind: 'support_application',
-          payload: {
-            type: 'csr',
-            applicant_name: values.contactName || values.companyName,
-            email: values.contactEmail,
-            phone: values.contactPhone,
-            form_data: { ...values, focusAreas },
-          },
-        },
+      const row = await submitApplication({
+        type: 'csr',
+        applicant_name: values.contactName,
+        email: values.contactEmail.trim().toLowerCase(),
+        phone: values.contactPhone,
+        form_data: { ...values, focusAreas },
       });
-      if (error) throw error;
-      if ((row as any)?.error) throw new Error((row as any).error);
-      setApplicationRef((row as any)?.application_ref || null);
-
+      setApplicationRef(row.application_ref || null);
+      window.scrollTo(0, 0);
       setSubmitted(true);
     } catch (err: any) {
       toast.error(err?.message || "Submission failed. Please try again.");
@@ -109,12 +121,12 @@ const CSRPartnership = () => {
       <main id="main-content" className="min-h-screen flex items-center justify-center bg-[var(--bg)]">
         <motion.div initial={{ scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 200, damping: 18 }} className="text-center max-w-md mx-auto px-6 py-16">
           <div className="w-20 h-20 bg-gradient-to-br from-[var(--teal)] to-[var(--teal-dark)] rounded-full flex items-center justify-center mx-auto mb-6 shadow-[var(--shadow-lg)]"><CheckCircle size={40} className="text-white" /></div>
-          <h2 className="text-[28px] font-[700] text-[var(--teal)] mb-3">Proposal Sent!</h2>
+          <h1 className="text-[28px] font-[700] text-[var(--teal)] mb-3">{cms.success_heading}</h1>
           {applicationRef && (
             <p className="text-[12px] text-[var(--light)] uppercase tracking-[0.1em] mb-2">Reference: <span className="font-mono text-[var(--dark)]">{applicationRef}</span></p>
           )}
-          <p className="text-[var(--mid)] text-[14px] mb-6 leading-[1.7]">Our CSR team will follow up within 48 hours at {data.contactEmail}.</p>
-          <a href="/" className="text-[var(--teal)] font-[600] text-[14px] hover:underline">← Back to Home</a>
+          <p className="text-[var(--mid)] text-[14px] mb-6 leading-[1.7]">{cms.success_text}</p>
+          <Link to="/" className="text-[var(--teal)] font-[600] text-[14px] hover:underline">← Back to Home</Link>
         </motion.div>
       </main>
     );
@@ -122,9 +134,9 @@ const CSRPartnership = () => {
 
   return (
     <main id="main-content">
-      <PageHero title="Partner With AGSWS" label="CSR Partnership" subtitle="Meaningful impact. Full compliance. Instant documentation." bgVariant="teal-dark" size="md" breadcrumb={[{ label: "Home", href: "/" }, { label: "CSR Partnership" }]}>
+      <PageHero title={cms.hero_title} label={cms.hero_label} subtitle={cms.hero_subtitle} bgVariant="teal-dark" size="md" breadcrumb={[{ label: "Home", href: "/" }, { label: "CSR Partnership" }]}>
         <div className="flex gap-3 mt-4 flex-wrap">
-          {["Schedule VII Compliant", "Registered NGO"].map(b => (
+          {cms.badges.map(b => (
             <span key={b} className="bg-white/[0.08] text-white/90 text-[11px] font-[600] px-4 py-1.5 rounded-full flex items-center gap-1.5 border border-white/[0.1]">
               <ShieldCheck size={12} /> {b}
             </span>
@@ -135,17 +147,17 @@ const CSRPartnership = () => {
       <section className="bg-[var(--white)] py-16 lg:py-20">
         <div className="max-w-[var(--container)] mx-auto px-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {csrAreas.map((c, i) => (
+            {cms.areas.map((c, i) => { const Icon = areaIcons[c.icon] || Heart; return (
               <FadeInUp key={c.title} delay={i * 0.08}>
                 <motion.div whileHover={{ y: -4, boxShadow: "var(--shadow-lg)" }} className="bg-[var(--white)] rounded-[12px] border border-[var(--border-color)] p-6 shadow-[var(--shadow-card)] transition-all">
                   <div className="w-12 h-12 rounded-2xl flex items-center justify-center mb-4" style={{ backgroundColor: `color-mix(in srgb, ${c.color} 10%, white)` }}>
-                    <c.icon size={22} style={{ color: c.color }} />
+                    <Icon size={22} style={{ color: c.color }} />
                   </div>
-                  <h4 className="font-[600] text-[var(--dark)] mb-2 text-[16px]">{c.title}</h4>
+                  <h2 className="font-[600] text-[var(--dark)] mb-2 text-[16px] before:hidden">{c.title}</h2>
                   <p className="text-[13px] text-[var(--mid)] leading-[1.7]">{c.desc}</p>
                 </motion.div>
               </FadeInUp>
-            ))}
+            ); })}
           </div>
         </div>
       </section>
@@ -170,7 +182,7 @@ const CSRPartnership = () => {
                   {step === 1 && (
                     <motion.div key="s1" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
                       <PremiumCard>
-                        <h3 className="text-[20px] font-[700] text-[var(--dark)] mb-6">Your Organisation</h3>
+                        <h2 className="text-[20px] font-[700] text-[var(--dark)] mb-6 before:hidden">Your Organisation</h2>
                         <div className="space-y-5">
                           <PremiumInput label="Company Name" {...register("companyName")} placeholder="Company Name" error={errors.companyName?.message} />
                           <PremiumInput label="Contact Person" {...register("contactName")} placeholder="Contact Person" error={errors.contactName?.message} />
@@ -181,7 +193,7 @@ const CSRPartnership = () => {
                           <PremiumInput label="Website (optional)" {...register("website")} type="url" placeholder="https://..." />
                           <PremiumSelect label="Industry" {...register("industry")} error={errors.industry?.message}>
                             <option value="">Select</option>
-                            {["Technology", "Finance", "Manufacturing", "Healthcare", "FMCG", "Real Estate", "Other"].map(o => <option key={o} value={o}>{o}</option>)}
+                            {cms.industries.map(o => <option key={o} value={o}>{o}</option>)}
                           </PremiumSelect>
                           <PremiumButton type="button" onClick={() => goToStep(2)}>Next →</PremiumButton>
                         </div>
@@ -192,11 +204,11 @@ const CSRPartnership = () => {
                   {step === 2 && (
                     <motion.div key="s2" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
                       <PremiumCard>
-                        <h3 className="text-[20px] font-[700] text-[var(--dark)] mb-6">CSR Budget & Focus</h3>
+                        <h2 className="text-[20px] font-[700] text-[var(--dark)] mb-6 before:hidden">CSR Budget & Focus</h2>
                         <div className="space-y-5">
-                          <PremiumSelect label="Annual CSR Budget" {...register("budgetRange")}>
+                          <PremiumSelect label="Annual CSR Budget" {...register("budgetRange")} error={errors.budgetRange?.message}>
                             <option value="">Select range</option>
-                            {["Below ₹5 Lakh", "₹5L–₹25L", "₹25L–₹1 Cr", "Above ₹1 Cr"].map(o => <option key={o} value={o}>{o}</option>)}
+                            {cms.budgets.map(o => <option key={o} value={o}>{o}</option>)}
                           </PremiumSelect>
                           <div>
                             <p className="text-[11px] font-[600] text-[var(--mid)] mb-3 uppercase tracking-[0.1em]">Focus Areas</p>
@@ -206,7 +218,7 @@ const CSRPartnership = () => {
                                 { name: "focusEducation" as const, label: "Education for Children", icon: BookOpen },
                                 { name: "focusElderly" as const, label: "Elderly Care Support", icon: Users },
                                 { name: "focusVolunteering" as const, label: "Employee Volunteering", icon: Building },
-                              ].map(c => (
+                              ].filter(c => goldenAge || c.name !== "focusElderly").map(c => (
                                 <label key={c.name} className="flex items-center gap-3 p-4 rounded-[10px] border-[1.5px] border-[var(--border-color)] cursor-pointer hover:border-[var(--teal)] hover:bg-[var(--teal-light)]/50 transition-all">
                                   <input {...register(c.name)} type="checkbox" className="w-4 h-4 accent-[var(--teal)] rounded" />
                                   <span className="text-[13px] text-[var(--mid)] font-[500]">{c.label}</span>
@@ -214,9 +226,9 @@ const CSRPartnership = () => {
                               ))}
                             </div>
                           </div>
-                          <PremiumSelect label="Timeline" {...register("timeline")}>
+                          <PremiumSelect label="Timeline" {...register("timeline")} error={errors.timeline?.message}>
                             <option value="">Select</option>
-                            {["This Quarter", "This Financial Year", "Next Year", "Flexible"].map(o => <option key={o} value={o}>{o}</option>)}
+                            {cms.timelines.map(o => <option key={o} value={o}>{o}</option>)}
                           </PremiumSelect>
                           <div className="flex gap-3 mt-2">
                             <PremiumButton variant="secondary" type="button" onClick={() => setStep(1)}>← Back</PremiumButton>
@@ -230,7 +242,7 @@ const CSRPartnership = () => {
                   {step === 3 && (
                     <motion.div key="s3" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
                       <PremiumCard>
-                        <h3 className="text-[20px] font-[700] text-[var(--dark)] mb-6">Review & Submit</h3>
+                        <h2 className="text-[20px] font-[700] text-[var(--dark)] mb-6 before:hidden">Review & Submit</h2>
                         <div className="bg-[var(--bg)] rounded-[10px] p-6 mb-6">
                           {[["Company", data.companyName], ["Contact", data.contactName], ["Email", data.contactEmail], ["Budget", data.budgetRange], ["Timeline", data.timeline]].map(([l, v]) => (
                             <div key={l} className="flex justify-between py-3 border-b border-[var(--border-color)] last:border-0">
@@ -243,9 +255,10 @@ const CSRPartnership = () => {
                           <input {...register("consent")} type="checkbox" className="w-4 h-4 accent-[var(--teal)] mt-0.5 rounded" />
                           <span className="text-[13px] text-[var(--mid)]">I agree to be contacted by AGSWS regarding this enquiry</span>
                         </label>
+                        {errors.consent && <p role="alert" className="-mt-3 mb-4 text-[12px] text-[#DC2626]">Please tick the box so that we may contact you.</p>}
                         <div className="flex gap-3">
                           <PremiumButton variant="secondary" type="button" onClick={() => setStep(2)}>← Back</PremiumButton>
-                          <PremiumButton type="submit" className="!bg-[var(--yellow)] !text-[var(--dark)]" icon={<FileText size={16} />}>Submit Proposal</PremiumButton>
+                          <PremiumButton type="submit" loading={submitting} disabled={submitting} className="!bg-[var(--yellow)] !text-[var(--dark)]" icon={<FileText size={16} />}>Submit Proposal</PremiumButton>
                         </div>
                       </PremiumCard>
                     </motion.div>
@@ -268,16 +281,7 @@ const CSRPartnership = () => {
                     {data.focusElderly && <span className="text-[10px] bg-[var(--yellow-light)] text-[var(--dark)] px-3 py-1 rounded-full font-[600]">Elderly</span>}
                     {data.focusVolunteering && <span className="text-[10px] bg-[var(--bg)] text-[var(--mid)] px-3 py-1 rounded-full font-[600]">Volunteering</span>}
                   </div>
-                  {data.budgetRange && (
-                    <div>
-                      <p className="text-[10px] text-[var(--light)] uppercase tracking-[0.06em] mb-2">Budget Range</p>
-                      <div className="h-2 bg-[var(--border-color)] rounded-full overflow-hidden">
-                        <motion.div className="h-full bg-gradient-to-r from-[var(--teal)] to-[var(--teal-dark)] rounded-full" animate={{ width: data.budgetRange.includes("1 Cr") ? "100%" : data.budgetRange.includes("25L") ? "70%" : data.budgetRange.includes("5L") ? "40%" : "15%" }} transition={{ duration: 0.5 }} />
-                      </div>
-                      <p className="text-[12px] font-[600] text-[var(--dark)] mt-1">{data.budgetRange}</p>
-                    </div>
-                  )}
-                  <p className="text-[11px] text-[var(--light)]">Proposal will be emailed to {data.contactEmail || "..."}</p>
+                  {data.budgetRange && <p className="text-[12px] text-[var(--mid)]">Budget: <span className="font-[600] text-[var(--dark)]">{data.budgetRange}</span></p>}
                 </div>
               </div>
             </div>

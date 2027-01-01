@@ -61,8 +61,10 @@ const FAQ = () => {
 
           <StaggerContainer staggerDelay={0.05} className="space-y-3">
             {filtered.map((faq, i) => (
-                <div key={i} className="bg-white rounded-[var(--radius-lg)] border border-[var(--border-color)] mb-[8px] overflow-hidden">
+                <div key={faq.question} className="bg-white rounded-[var(--radius-lg)] border border-[var(--border-color)] mb-[8px] overflow-hidden">
                   <button
+                    type="button"
+                    aria-expanded={openIndex === i}
                     onClick={() => setOpenIndex(openIndex === i ? null : i)}
                     className="w-full flex items-center justify-between p-[18px_24px] text-left hover:bg-[var(--bg)] transition-colors"
                   >

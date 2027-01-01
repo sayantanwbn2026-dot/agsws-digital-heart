@@ -1,16 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1'
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-}
-
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-  })
+import { corsHeaders, isUuid, json, serverError, tooMany } from '../_shared/http.ts'
 
 const supabase = createClient(
   Deno.env.get('SUPABASE_URL')!,
@@ -71,18 +60,28 @@ async function requireAdmin(req: Request): Promise<boolean> {
   return await isValidAdminToken(token)
 }
 
+// Only what the payment record proves. How the money was then used is reported on
+// the Transparency page, not claimed per donation.
 function buildDonationStages(row: any) {
-  const created = row.created_at ? new Date(row.created_at) : null
-  const fmt = (d: Date | null) =>
-    d ? d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : null
+  const fmt = (iso: string | null) =>
+    iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : null
   const succeeded = row.status === 'succeeded'
-  const updated = row.updated_at ? new Date(row.updated_at) : created
+  const failed = row.status === 'failed'
   return [
-    { label: 'Payment Received', completed: !!created, date: fmt(created), note: 'Donation confirmed and receipt issued.' },
-    { label: 'Funds Verified', completed: succeeded, date: succeeded ? fmt(updated) : null, note: 'Payment captured and reconciled by finance team.' },
-    { label: 'Allocated to Cause', completed: succeeded, date: succeeded ? fmt(updated) : null, note: `Allocated to ${row.cause || 'programme'} fund.` },
-    { label: 'Deployed in Field', completed: succeeded, date: succeeded ? fmt(updated) : null, note: 'Used for direct beneficiary support in Kolkata.' },
+    { label: 'Donation Started', completed: true, date: fmt(row.created_at), note: 'We received your details and sent you to Stripe to pay.' },
+    {
+      label: failed ? 'Payment Not Completed' : 'Payment Confirmed',
+      completed: succeeded,
+      date: succeeded ? fmt(row.updated_at || row.created_at) : null,
+      note: failed ? 'You have not been charged.' : 'Stripe confirmed your payment and a receipt was sent to your email address.',
+    },
   ]
+}
+
+/** "Riya Sen" → "Riya S.": enough to recognise yourself, not enough to identify you. */
+function shortName(full: string | null): string {
+  const [first = '', ...rest] = String(full || '').trim().split(/\s+/)
+  return rest.length ? `${first} ${rest[rest.length - 1][0]}.` : first
 }
 
 function buildApplicationStages(row: any) {
@@ -101,7 +100,7 @@ function buildApplicationStages(row: any) {
   return [
     { label: 'Application Received', completed: isReceived, date: fmt(created), note: 'We have your application and reference number.' },
     { label: 'Under Review', completed: isReviewing, date: isReviewing ? fmt(updated) : null, note: 'Our team is reviewing your details and any documents.' },
-    { label: decisionLabel, completed: isDecided, date: isDecided ? fmt(updated) : null, note: isDecided ? (status === 'approved' ? 'Your application has been approved. We will be in touch with next steps.' : 'Your application could not be approved at this time.') : 'You will receive an email once a decision is made.' },
+    { label: decisionLabel, completed: isDecided, date: isDecided ? fmt(updated) : null, note: isDecided ? (status === 'approved' ? 'Your application has been approved. We will be in touch with next steps.' : 'Your application could not be approved at this time.') : 'We will contact you once a decision is made.' },
   ]
 }
 
@@ -120,10 +119,14 @@ Deno.serve(async (req) => {
       action = last === 'data-api' ? '' : last
     }
 
+    if (action.startsWith('track-') && tooMany(req, 'track', 40, 60_000)) {
+      return json({ error: 'Too many requests. Please wait a minute.' }, 429)
+    }
+
     // ====== PUBLIC ======
     if (action === 'donor-wall' && req.method === 'GET') {
       const gateway = url.searchParams.get('gateway')
-      const limit = Math.min(Number(url.searchParams.get('limit') || '50'), 200)
+      const limit = Math.min(Math.max(Math.trunc(Number(url.searchParams.get('limit'))) || 50, 1), 200)
       let q = supabase
         .from('donations')
         .select('id, donor_name, cause, amount_cents, currency, created_at, metadata')
@@ -145,14 +148,14 @@ Deno.serve(async (req) => {
         q = q.eq('cause', causeMap[g] || g)
       }
       const { data, error } = await q
-      if (error) return json({ error: error.message }, 500)
+      if (error) throw error
       const mapped = (data || []).map((d: any) => {
         const first = (d.donor_name || 'Anonymous').split(' ')[0]
         return {
           id: d.id,
           name: first,
           donor_first_name: first,
-          city: d.metadata?.city || 'India',
+          city: d.metadata?.city || '',
           gateway: d.cause,
           amount: Math.round((d.amount_cents || 0) / 100),
           time: timeAgo(d.created_at),
@@ -163,14 +166,33 @@ Deno.serve(async (req) => {
     }
 
     if (action === 'track-donation' && req.method === 'GET') {
-      const ref = url.searchParams.get('payment_id') || ''
-      if (!ref) return json({ error: 'Missing payment_id' }, 400)
+      const ref = (url.searchParams.get('payment_id') || '').trim()
+      const column = isUuid(ref) ? 'id'
+        : /^cs_[A-Za-z0-9_]{10,200}$/.test(ref) ? 'stripe_session_id'
+        : /^pi_[A-Za-z0-9_]{10,200}$/.test(ref) ? 'stripe_payment_intent'
+        : /^in_[A-Za-z0-9_]{10,200}$/.test(ref) ? 'stripe_invoice_id'
+        : null
+      if (!column) return json({ error: 'Not found' })
+      // The ID comes from Stripe, but a GoldenAge fee is stored in its own table.
+      const { data: registration } = column === 'stripe_session_id'
+        ? await supabase.from('goldenage_registrations').select('amount_cents, status, created_at, updated_at').eq(column, ref).maybeSingle()
+        : { data: null }
+      if (registration) {
+        const status = ['paid', 'active'].includes(registration.status) ? 'succeeded' : registration.status === 'cancelled' ? 'failed' : 'pending'
+        return json({
+          amount: Math.round((registration.amount_cents || 0) / 100),
+          gateway: 'goldenage',
+          createdAt: new Date(registration.created_at).toLocaleDateString('en-IN'),
+          status,
+          stages: buildDonationStages({ ...registration, status }),
+        })
+      }
       const { data, error } = await supabase
         .from('donations')
-        .select('id, donor_name, cause, amount_cents, status, created_at, updated_at, stripe_payment_intent, stripe_session_id')
-        .or(`stripe_payment_intent.eq.${ref},stripe_session_id.eq.${ref},id.eq.${isUuid(ref) ? ref : '00000000-0000-0000-0000-000000000000'}`)
+        .select('cause, amount_cents, status, created_at, updated_at')
+        .eq(column, ref)
         .maybeSingle()
-      if (error) return json({ error: error.message }, 500)
+      if (error) throw error
       if (!data) return json({ error: 'Not found' })
       return json({
         amount: Math.round((data.amount_cents || 0) / 100),
@@ -186,23 +208,21 @@ Deno.serve(async (req) => {
       if (!ref) return json({ error: 'Missing id' }, 400)
       const { data, error } = await supabase
         .from('goldenage_registrations')
-        .select('registration_ref, parent_name, registrant_name, registrant_city, status, created_at')
+        .select('registration_ref, parent_name, status, created_at')
         .eq('registration_ref', ref)
         .maybeSingle()
-      if (error) return json({ error: error.message }, 500)
+      if (error) throw error
       if (!data) return json({ error: 'Not found' })
-      const status = data.status === 'paid' ? 'Active' : data.status === 'pending' ? 'Pending' : 'Closed'
-      const completedCount = data.status === 'paid' ? 2 : data.status === 'pending' ? 1 : 0
+      const status = ['paid', 'active'].includes(data.status) ? 'Active' : data.status === 'pending' ? 'Pending' : 'Closed'
+      const completedCount = data.status === 'active' ? 4 : data.status === 'paid' ? 1 : 0
       const STEP_META = [
-        { label: 'Registration Confirmed', desc: 'Your registration and ₹100 payment received.' },
-        { label: 'Coordinator Assigned', desc: 'A local AGSWS coordinator will contact you within 24 hours.' },
+        { label: 'Registration Confirmed', desc: 'Your registration and payment have been received.' },
+        { label: 'Coordinator Assigned', desc: 'An AGSWS coordinator will contact you.' },
         { label: 'First Wellness Check', desc: 'Your parent will be visited and briefed.' },
-        { label: 'Emergency Support Active', desc: '24/7 emergency response activation pending.' },
+        { label: 'Emergency Support Active', desc: 'Emergency support for your parent is switched on.' },
       ]
       return json({
-        parentName: data.parent_name,
-        registrant: data.registrant_name,
-        city: data.registrant_city,
+        parentName: shortName(data.parent_name),
         status,
         case_status: data.status,
         created_at: data.created_at,
@@ -219,12 +239,13 @@ Deno.serve(async (req) => {
       const ref = (url.searchParams.get('id') || '').trim()
       if (!ref) return json({ error: 'Missing id' }, 400)
       const upper = ref.toUpperCase()
+      if (!/^[A-Z0-9-]{3,40}$/.test(upper)) return json({ error: 'Not registered' })
       const { data, error } = await supabase
         .from('cms_volunteers')
         .select('id, volunteer_id, name, role, since, total_hours, hours_field, hours_medical, hours_education, hours_admin, activities_json, certificate_password, is_published, created_at')
         .ilike('volunteer_id', upper)
         .maybeSingle()
-      if (error) return json({ error: error.message }, 500)
+      if (error) throw error
       if (!data || !data.is_published) return json({ error: 'Not registered' })
       let activities: any[] = []
       try { const p = JSON.parse(data.activities_json || '[]'); if (Array.isArray(p)) activities = p } catch {}
@@ -254,19 +275,21 @@ Deno.serve(async (req) => {
       const id = String(body.id || '').trim().toUpperCase()
       const password = String(body.password || '')
       if (!id || !password) return json({ error: 'Missing id or password' }, 400)
+      if (!/^[A-Z0-9-]{3,40}$/.test(id) || password.length > 200) return json({ error: 'Incorrect certificate password' })
+      if (tooMany(req, 'certificate', 8, 10 * 60_000)) return json({ error: 'Too many attempts. Please try again in a few minutes.' }, 429)
       const { data, error } = await supabase
         .from('cms_volunteers')
         .select('volunteer_id, name, role, since, total_hours, hours_field, hours_medical, hours_education, hours_admin, certificate_password, is_published, created_at')
         .ilike('volunteer_id', id)
         .maybeSingle()
-      if (error) return json({ error: error.message }, 500)
+      if (error) throw error
       if (!data || !data.is_published) return json({ error: 'Volunteer not found' })
       if (!data.certificate_password) return json({ error: 'Certificate password not yet set for this volunteer. Please contact AGSWS.' })
       const { data: ok, error: vErr } = await supabase.rpc('verify_volunteer_password', {
         _volunteer_id: id,
         _password: password,
       })
-      if (vErr) return json({ error: vErr.message }, 500)
+      if (vErr) throw vErr
       if (!ok) return json({ error: 'Incorrect certificate password' })
       const totalHours = data.total_hours
         || ((data.hours_field || 0) + (data.hours_medical || 0) + (data.hours_education || 0) + (data.hours_admin || 0))
@@ -292,11 +315,11 @@ Deno.serve(async (req) => {
         .select('application_ref, applicant_name, type, status, created_at, updated_at')
         .eq('application_ref', ref)
         .maybeSingle()
-      if (error) return json({ error: error.message }, 500)
+      if (error) throw error
       if (!data) return json({ error: 'Not found' })
       return json({
         ref: data.application_ref,
-        name: data.applicant_name,
+        name: shortName(data.applicant_name),
         type: data.type,
         status: data.status,
         created_at: data.created_at,
@@ -310,6 +333,7 @@ Deno.serve(async (req) => {
     // signed URL) so the bucket can stay strictly private and the client
     // never needs storage credentials. Validates type + size server-side.
     if (action === 'upload-application-doc' && req.method === 'POST') {
+      if (tooMany(req, 'upload', 20, 10 * 60_000)) return json({ error: 'Too many uploads. Please try again in a few minutes.' }, 429)
       const ALLOWED = new Set(['application/pdf', 'image/jpeg', 'image/jpg', 'image/png', 'image/webp'])
       const MAX_BYTES = 5 * 1024 * 1024
       const form = await req.formData()
@@ -324,7 +348,7 @@ Deno.serve(async (req) => {
       const { error: upErr } = await supabase.storage
         .from('application-docs')
         .upload(path, file, { cacheControl: '3600', upsert: false, contentType: file.type })
-      if (upErr) return json({ error: upErr.message }, 500)
+      if (upErr) throw upErr
       return json({ path, name: file.name, size: file.size, type: file.type })
     }
 
@@ -336,7 +360,7 @@ Deno.serve(async (req) => {
       const { data, error } = await supabase.storage
         .from('application-docs')
         .createSignedUrl(path, 60 * 10)
-      if (error) return json({ error: error.message }, 500)
+      if (error) throw error
       return json({ url: data.signedUrl, expires_in: 600 })
     }
 
@@ -348,7 +372,7 @@ Deno.serve(async (req) => {
       if (gateway === 'education') q = q.eq('cause', 'education')
       else if (gateway === 'medical') q = q.eq('cause', 'medical')
       const { data, error } = await q
-      if (error) return json({ error: error.message }, 500)
+      if (error) throw error
       return json(data || [])
     }
 
@@ -359,14 +383,13 @@ Deno.serve(async (req) => {
         .select('*')
         .order('created_at', { ascending: false })
         .limit(500)
-      if (error) return json({ error: error.message }, 500)
+      if (error) throw error
       return json(data || [])
     }
 
     return json({ error: `Unknown action: ${action}` }, 404)
   } catch (err) {
-    console.error('[data-api]', err)
-    return json({ error: (err as Error).message }, 500)
+    return serverError('data-api', err)
   }
 })
 
@@ -381,8 +404,4 @@ function timeAgo(iso?: string): string {
   const d = Math.floor(h / 24)
   if (d < 7) return `${d}d ago`
   return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
-}
-
-function isUuid(s: string): boolean {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s)
 }

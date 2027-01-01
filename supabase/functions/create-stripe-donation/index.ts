@@ -3,12 +3,23 @@
 // monthly charges are recorded by payments-webhook on `invoice.paid`.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1'
 import { type StripeEnv, createStripeClient } from '../_shared/stripe.ts'
+import { corsHeaders, isEmail, json, line, multiline, serverError, tooMany } from '../_shared/http.ts'
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+const SITE_URL = (Deno.env.get('SITE_URL') || 'https://agsws.org').replace(/\/+$/, '')
+// Donors may only be sent back to these sites after paying. Add others, such as a
+// preview address, to ALLOWED_ORIGINS (comma separated).
+const ALLOWED_ORIGINS = new Set([
+  SITE_URL,
+  SITE_URL.replace('://', '://www.'),
+  'https://agsws-digital-heart.vercel.app',
+  ...(Deno.env.get('ALLOWED_ORIGINS') || '').split(',').map((o) => o.trim().replace(/\/+$/, '')).filter(Boolean),
+])
+
+const isOwnUrl = (value: unknown): value is string => {
+  try { return ALLOWED_ORIGINS.has(new URL(String(value)).origin) } catch { return false }
 }
+
+const CAUSES = new Set(['medical', 'education', 'goldenage'])
 
 interface DonationBody {
   cause: 'medical' | 'education' | 'goldenage'
@@ -39,18 +50,29 @@ interface DonationBody {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
-  if (req.method !== 'POST') {
-    return new Response(JSON.stringify({ error: 'Method not allowed' }), { status: 405, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
-  }
+  if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
 
   try {
-    const body = await req.json() as DonationBody
-    if (!body.cause || !body.amount || !body.donor_email || !body.donor_name) {
-      return new Response(JSON.stringify({ error: 'Missing required fields' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    if (tooMany(req, 'donate', 12, 10 * 60_000)) return json({ error: 'Too many attempts. Please try again in a few minutes.' }, 429)
+    const raw = await req.json().catch(() => null)
+    if (!raw || !CAUSES.has(raw.cause)) return json({ error: 'Bad request' }, 400)
+    const body: DonationBody = {
+      ...raw,
+      amount: Number(raw.amount),
+      donor_name: line(raw.donor_name, 120),
+      donor_email: line(raw.donor_email, 254).toLowerCase(),
+      donor_phone: line(raw.donor_phone, 30),
+      gift_recipient_name: line(raw.gift_recipient_name, 120),
+      gift_recipient_email: line(raw.gift_recipient_email, 254).toLowerCase(),
+      gift_message: multiline(raw.gift_message, 300),
+      parent_address: multiline(raw.parent_address, 500),
+      medical_condition: multiline(raw.medical_condition, 1000),
+      plan_label: line(raw.plan_label, 80),
     }
-    if (body.amount < 1 || body.amount > 1000000) {
-      return new Response(JSON.stringify({ error: 'Amount out of range' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
-    }
+    if (!body.donor_name || !isEmail(body.donor_email)) return json({ error: 'Please enter your name and a valid email address.' }, 400)
+    if (!Number.isInteger(body.amount) || body.amount < 1 || body.amount > 1000000) return json({ error: 'Amount out of range' }, 400)
+    if (body.gift_recipient_email && !isEmail(body.gift_recipient_email)) return json({ error: "Please check the recipient's email address." }, 400)
+    if (!isOwnUrl(body.success_url) || !isOwnUrl(body.cancel_url)) return json({ error: 'Unknown return address' }, 400)
 
     // Stripe environment is determined server-side; clients cannot force sandbox/live.
     const env: StripeEnv = Deno.env.get('STRIPE_ENV') === 'live' ? 'live' : 'sandbox'
@@ -60,6 +82,18 @@ Deno.serve(async (req) => {
     const amountCents = Math.round(body.amount * 100)
     // GoldenAge is a one-off registration fee; only donations can repeat.
     const isMonthly = body.frequency === 'monthly' && body.cause !== 'goldenage'
+
+    if (body.cause === 'goldenage') {
+      const { data: rows, error } = await supabase
+        .from('cms_sections').select('section_key, content').in('section_key', ['feature_flags', 'register_parent'])
+      if (error) throw error
+      const section = (key: string) => rows?.find((r: any) => r.section_key === key)?.content || {}
+      if (section('feature_flags').goldenage_enabled !== true) return json({ error: 'Registration is closed at the moment.' }, 403)
+      // The price comes from the CMS, never from the browser.
+      const saved = section('register_parent').plans
+      const prices = Array.isArray(saved) && saved.length ? saved.map((p: any) => Number(p?.amount)) : [3500, 5000, 8000]
+      if (!prices.includes(body.amount)) return json({ error: 'Please choose one of the plans.' }, 400)
+    }
 
     // Pre-create row
     let recordId = ''
@@ -90,11 +124,11 @@ Deno.serve(async (req) => {
         donor_name: body.donor_name,
         donor_email: body.donor_email,
         donor_phone: body.donor_phone,
-        is_gift: body.is_gift || false,
+        is_gift: body.is_gift === true,
         gift_recipient_name: body.gift_recipient_name,
         gift_recipient_email: body.gift_recipient_email,
         gift_message: body.gift_message,
-        show_on_wall: body.show_on_wall ?? true,
+        show_on_wall: body.show_on_wall === true,
         frequency: isMonthly ? 'monthly' : 'once',
       }).select('id').single()
       if (error) throw error
@@ -133,14 +167,8 @@ Deno.serve(async (req) => {
     const targetTable = body.cause === 'goldenage' ? 'goldenage_registrations' : 'donations'
     await supabase.from(targetTable).update({ stripe_session_id: session.id }).eq('id', recordId)
 
-    return new Response(JSON.stringify({ session_id: session.id, url: session.url }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    })
-  } catch (err: any) {
-    console.error('[create-stripe-donation]', err?.message || err)
-    return new Response(JSON.stringify({ error: err?.message || 'Internal error' }), {
-      status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    })
+    return json({ session_id: session.id, url: session.url })
+  } catch (err) {
+    return serverError('create-stripe-donation', err)
   }
 })

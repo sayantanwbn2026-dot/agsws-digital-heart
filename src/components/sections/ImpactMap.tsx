@@ -2,6 +2,7 @@ import { AnimatePresence, motion, useScroll, useTransform } from "framer-motion"
 import { useEffect, useRef, useState } from "react";
 import { MapPin, Activity, Users, BookOpen, Heart, GraduationCap, Stethoscope } from "lucide-react";
 import FadeInUp from "../ui/FadeInUp";
+import { sampleList } from "@/lib/sample-content";
 import { useCMSList } from "@/hooks/useCMSList";
 
 type ImpactZone = {
@@ -46,7 +47,7 @@ const ImpactMap = () => {
   const mapRef = useRef<HTMLDivElement>(null);
   const [activeRegion, setActiveRegion] = useState<string | null>(null);
   const [map, setMap] = useState({ w: 0, h: 0 });
-  const { data: regions } = useCMSList<ImpactZone>('cms_impact_zones', fallbackZones, {
+  const { data: regions } = useCMSList<ImpactZone>('cms_impact_zones', sampleList(fallbackZones), {
     orderBy: { column: 'sort_order', ascending: true },
   });
   const { scrollYProgress } = useScroll({ target: containerRef, offset: ["start end", "end start"] });
@@ -64,7 +65,7 @@ const ImpactMap = () => {
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [regions.length]);
 
   // Dismiss on Escape or a tap anywhere outside the map (touch has no hover-out).
   useEffect(() => {
@@ -101,6 +102,8 @@ const ImpactMap = () => {
     };
   }
 
+  if (!regions.length) return null;
+
   return (
     <section className="section bg-[hsl(187,68%,5%)] relative overflow-hidden" ref={containerRef}>
       {/* Parallax BG orbs */}
@@ -112,10 +115,10 @@ const ImpactMap = () => {
       <div className="max-w-[var(--container)] mx-auto px-[var(--container-px)] relative z-10">
         <FadeInUp>
           <div className="text-center mb-12 lg:mb-16">
-            <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[hsl(var(--primary))]">Live Operations</span>
+            <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[hsl(var(--primary))]">Where We Work</span>
             <h2 className="text-3xl md:text-4xl font-bold text-white mt-3 mb-4">Active Impact Zones</h2>
             <p className="text-white/40 max-w-[500px] mx-auto text-sm">
-              Our network spans across key districts — rapid medical response and accessible education hubs.
+              The districts where our teams are active: medical aid and education support, close to the families who need it.
             </p>
           </div>
         </FadeInUp>

@@ -32,6 +32,8 @@ const ImpactStats = () => {
     };
   }) : staticStats;
 
+  if (!stats.length) return null;
+
   return (
     <section ref={sectionRef} className="relative bg-[hsl(var(--card))] section-sm border-y border-[hsl(var(--border))] overflow-hidden">
       <motion.div style={{ y: bgY }} className="absolute inset-0 pointer-events-none">

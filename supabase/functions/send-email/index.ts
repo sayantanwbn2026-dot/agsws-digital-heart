@@ -1,3 +1,5 @@
+import { sameSecret } from '../_shared/http.ts'
+
 // Sends transactional emails via Resend
 // Templates: donation-receipt, goldenage-confirmation, gift-card,
 //            admin-donation, admin-application, newsletter-welcome
@@ -9,21 +11,16 @@ const corsHeaders = {
 }
 
 const RESEND_API_URL = 'https://api.resend.com'
-const FROM = 'AGSWS <onboarding@resend.dev>'
+// Needs a domain verified in Resend. The fallback only reaches the Resend account owner.
+const FROM = Deno.env.get('EMAIL_FROM') || 'AGSWS <onboarding@resend.dev>'
+// Optional helpline for application emails; the line is left out when it is not set.
+const CONTACT_PHONE = Deno.env.get('CONTACT_PHONE') || ''
 const ADMIN_EMAIL = Deno.env.get('CMS_ADMIN_EMAIL') || 'admin@agsws.org'
 // Public site origin, for links inside emails (matches VITE_SITE_URL on the frontend).
 const SITE_URL = (Deno.env.get('SITE_URL') || 'https://agsws.org').replace(/\/+$/, '')
 const INTERNAL_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''
 
-// Types that are safe to invoke from public/unauthenticated browser flows.
-// Anything sensitive (admin notifications, donation receipts, gift cards) must
-// be triggered server-side via an edge function that includes the internal key.
-const PUBLIC_ALLOWED_TYPES = new Set([
-  'newsletter-welcome',
-  'application-confirmation',
-  'event-confirmation',
-])
-
+// Only other edge functions may send email. They prove it with the service key.
 function esc(v: unknown): string {
   return String(v ?? '')
     .replace(/&/g, '&amp;')
@@ -33,9 +30,13 @@ function esc(v: unknown): string {
     .replace(/'/g, '&#39;')
 }
 
-function isValidEmail(e: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length <= 254
+/** Everything in `data` can come from a visitor, so every string is escaped before it enters the HTML. */
+function escapeAll(data: any): any {
+  return Object.fromEntries(Object.entries(data || {}).map(([k, v]) => [k, typeof v === 'string' ? esc(v) : v]))
 }
+
+/** Subjects are plain text: one line, no markup. */
+const subjectText = (s: string) => s.replace(/[\r\n\t]+/g, ' ').slice(0, 180)
 
 const TEAL = '#1F9AA8'
 const YELLOW = '#F2B705'
@@ -87,7 +88,7 @@ function goldenageHTML(d: any) {
             <p style="margin:0;font-size:11px;color:#64748b;letter-spacing:.1em;text-transform:uppercase">Registration ID</p>
             <h2 style="color:${TEAL};margin:6px 0 0;font-size:24px;font-weight:800">${d.registration_ref}</h2>
           </div>
-          <p style="color:#475569;font-size:14px">Our coordinator will contact your parent within 24 hours.</p>
+          <p style="color:#475569;font-size:14px">Our coordinator will contact you with the next steps.</p>
         </div>
       </div>
     </div>`
@@ -101,9 +102,9 @@ function giftCardHTML(d: any) {
           <h1 style="color:#1a1a1a;margin:0;font-size:24px;font-weight:800">A gift in your honour</h1>
         </div>
         <div style="padding:36px">
-          <p style="color:#475569;font-size:15px">Dear ${esc(d.gift_recipient_name)},</p>
-          <p style="color:#475569;font-size:15px"><strong>${esc(d.donor_name)}</strong> has made a donation of <strong style="color:${TEAL}">${fmtINR(d.amount_cents)}</strong> to AGSWS in your honour.</p>
-          ${d.gift_message ? `<blockquote style="border-left:3px solid ${TEAL};padding:8px 0 8px 16px;margin:16px 0;color:#1F9AA8;font-style:italic">"${esc(d.gift_message)}"</blockquote>` : ''}
+          <p style="color:#475569;font-size:15px">Dear ${d.gift_recipient_name},</p>
+          <p style="color:#475569;font-size:15px"><strong>${d.donor_name}</strong> has made a donation of <strong style="color:${TEAL}">${fmtINR(d.amount_cents)}</strong> to AGSWS in your honour.</p>
+          ${d.gift_message ? `<blockquote style="border-left:3px solid ${TEAL};padding:8px 0 8px 16px;margin:16px 0;color:#1F9AA8;font-style:italic">"${d.gift_message}"</blockquote>` : ''}
           <p style="color:#475569;font-size:14px">Thank you for being part of this kindness.</p>
         </div>
       </div>
@@ -115,7 +116,7 @@ function adminDonationHTML(d: any) {
 }
 
 function adminAppHTML(d: any) {
-  return `<div style="font-family:Arial,sans-serif;padding:24px"><h2>New ${d.type} application</h2><p><strong>${d.applicant_name}</strong> (${d.email}, ${d.phone})</p><p>Ref: ${d.application_ref}</p></div>`
+  return `<div style="font-family:Arial,sans-serif;padding:24px"><h2>New ${d.type} application</h2><p><strong>${d.applicant_name}</strong> (${d.email}, ${d.phone})</p><p>Ref: ${d.application_ref}</p>${d.subject ? `<p>Subject: ${d.subject}</p>` : ''}${d.message ? `<p style="white-space:pre-wrap">${d.message}</p>` : ''}<p><a href="${SITE_URL}/admin">Open in the CMS</a></p></div>`
 }
 
 function applicationConfirmationHTML(d: any) {
@@ -129,7 +130,7 @@ function applicationConfirmationHTML(d: any) {
           <h1 style="color:#fff;margin:16px 0 0;font-size:26px;font-weight:800">Thank you, ${d.applicant_name}</h1>
         </div>
         <div style="padding:36px">
-          <p style="color:#475569;font-size:15px;line-height:1.7;margin:0 0 20px">We've received your <strong>${typeLabel}</strong> application. Our team will review the details and contact you within <strong>3 working days</strong>.</p>
+          <p style="color:#475569;font-size:15px;line-height:1.7;margin:0 0 20px">We've received your <strong>${typeLabel}</strong> application. Our team will review the details and contact you.</p>
           <div style="background:#E6F4F6;border-radius:12px;padding:20px;text-align:center;margin:20px 0">
             <p style="margin:0;font-size:11px;color:#64748b;letter-spacing:.1em;text-transform:uppercase">Application Reference</p>
             <h2 style="color:${TEAL};margin:6px 0 0;font-size:24px;font-weight:800">${d.application_ref}</h2>
@@ -139,9 +140,9 @@ function applicationConfirmationHTML(d: any) {
           <ol style="color:#475569;font-size:14px;line-height:1.7;padding-left:20px;margin:0 0 20px">
             <li>Our team reviews your application.</li>
             <li>We may call you on <strong>${d.phone}</strong> to verify details.</li>
-            <li>You'll receive a decision by email within 3 working days.</li>
+            <li>We will tell you the decision by phone or email.</li>
           </ol>
-          <p style="color:#475569;font-size:14px">For urgent help, call <a href="tel:+919876543210" style="color:${TEAL};font-weight:600;text-decoration:none">+91 98765 43210</a>.</p>
+          ${CONTACT_PHONE ? `<p style="color:#475569;font-size:14px">For urgent help, call <a href="tel:${esc(CONTACT_PHONE.replace(/[^\d+]/g, ''))}" style="color:${TEAL};font-weight:600;text-decoration:none">${esc(CONTACT_PHONE)}</a>.</p>` : ''}
           <p style="color:#94a3b8;font-size:12px;margin:24px 0 0">AGSWS — The Ascension Group Social Welfare Society<br/>Kolkata, West Bengal, India</p>
         </div>
       </div>
@@ -195,21 +196,13 @@ Deno.serve(async (req) => {
 
   try {
     const { type, to, data } = await req.json()
+    const safe = escapeAll(data)
 
-    // Internal callers (other edge functions) pass the service-role key in this
-    // header. They're trusted for sensitive types (admin-*, donation receipts,
-    // gift cards). Public/browser callers can only use a small allowlist of
-    // confirmation emails sent to their own address.
     const internalKey = req.headers.get('x-internal-key') || ''
-    const isInternal = !!INTERNAL_KEY && internalKey === INTERNAL_KEY
+    const isInternal = !!INTERNAL_KEY && await sameSecret(internalKey, INTERNAL_KEY)
 
     if (!isInternal) {
-      if (!PUBLIC_ALLOWED_TYPES.has(String(type))) {
-        return new Response(JSON.stringify({ error: 'Forbidden' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
-      }
-      if (to === 'admin' || typeof to !== 'string' || !isValidEmail(to)) {
-        return new Response(JSON.stringify({ error: 'Invalid recipient' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
-      }
+      return new Response(JSON.stringify({ error: 'Forbidden' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
     }
 
     let html = ''
@@ -221,37 +214,37 @@ Deno.serve(async (req) => {
         subject = data.frequency === 'monthly'
           ? `Your AGSWS monthly donation receipt — ${fmtINR(data.amount_cents)}`
           : `Your AGSWS donation receipt — ${fmtINR(data.amount_cents)}`
-        html = donationReceiptHTML(data)
+        html = donationReceiptHTML(safe)
         break
       case 'goldenage-confirmation':
         subject = `Registration Confirmed — ${data.registration_ref}`
-        html = goldenageHTML(data)
+        html = goldenageHTML(safe)
         break
       case 'gift-card':
         subject = `${data.donor_name} made a gift in your honour`
-        html = giftCardHTML(data)
+        html = giftCardHTML(safe)
         break
       case 'admin-donation':
         subject = `[AGSWS] New ${data.cause || 'goldenage'} ${fmtINR(data.amount_cents)} from ${data.donor_name || data.registrant_name}`
-        html = adminDonationHTML(data)
+        html = adminDonationHTML(safe)
         break
       case 'admin-application':
         subject = `[AGSWS] New ${data.type} application — ${data.applicant_name}`
-        html = adminAppHTML(data)
+        html = adminAppHTML(safe)
         break
       case 'application-confirmation':
         subject = `Application received — ${data.application_ref}`
-        html = applicationConfirmationHTML(data)
+        html = applicationConfirmationHTML(safe)
         break
       case 'newsletter-welcome':
         subject = 'Welcome to AGSWS updates'
-        html = newsletterHTML(data)
+        html = newsletterHTML(safe)
         break
       case 'event-confirmation':
         subject = data.status === 'waitlisted'
           ? `You're on the waitlist — ${data.event_title}`
           : `Registration confirmed — ${data.event_title}`
-        html = eventConfirmationHTML(data)
+        html = eventConfirmationHTML(safe)
         break
       default:
         return new Response(JSON.stringify({ error: 'Unknown email type' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
@@ -263,18 +256,18 @@ Deno.serve(async (req) => {
         'Authorization': `Bearer ${RESEND_API_KEY}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ from: FROM, to: [recipient], subject, html }),
+      body: JSON.stringify({ from: FROM, to: [recipient], subject: subjectText(subject), html }),
     })
 
     const result = await resendRes.json()
     if (!resendRes.ok) {
       console.error('[resend]', result)
-      return new Response(JSON.stringify({ error: result.message || 'Email send failed' }), { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+      return new Response(JSON.stringify({ error: 'Email send failed' }), { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
     }
 
     return new Response(JSON.stringify({ id: result.id, sent: true }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
   } catch (err) {
     console.error('[send-email]', err)
-    return new Response(JSON.stringify({ error: (err as Error).message }), { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    return new Response(JSON.stringify({ error: 'Email send failed' }), { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
   }
 })

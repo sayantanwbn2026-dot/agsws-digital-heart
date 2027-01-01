@@ -6,7 +6,7 @@ import { Search, CheckCircle, AlertCircle, Loader2 } from "lucide-react";
 import { dedupedJsonFetch } from "@/lib/request-dedupe";
 
 const TrackDonation = () => {
-  useSEO("Track Donation", "Track where your AGSWS donation goes.");
+  useSEO("Track Donation", "Check the status of your AGSWS donation.", { noindex: true });
   const [params, setParams] = useSearchParams();
   const initialId = params.get("payment_id") || localStorage.getItem("agsws_last_donation_ref") || "";
   const [paymentId, setPaymentId] = useState(initialId);
@@ -39,12 +39,6 @@ const TrackDonation = () => {
         if (params.get("payment_id") !== id) {
           setParams({ payment_id: id }, { replace: true });
         }
-        // Fire confetti if all stages complete
-        if (stages.length > 0 && stages.every((s: any) => s.completed)) {
-          import("canvas-confetti").then(({ default: confetti }) => {
-            confetti({ particleCount: 80, spread: 60, colors: ["#1F9AA8", "#F2B705"] });
-          });
-        }
       }
     } catch {
       setError(true);
@@ -61,15 +55,16 @@ const TrackDonation = () => {
   }, []);
 
   const completedCount = result?.stages.filter((s: any) => s.completed).length || 0;
-  const allComplete = completedCount === 4;
+  const total = result?.stages.length || 0;
+  const allComplete = total > 0 && completedCount === total;
 
   return (
     <main id="main-content">
-      <section className="h-[300px] bg-gradient-to-br from-teal-dark via-teal to-teal flex items-center justify-center relative">
+      <section className="h-[300px] pt-[var(--nav-h)] bg-gradient-to-br from-teal-dark via-teal to-teal flex items-center justify-center relative">
         <div className="absolute inset-0 bg-[#0D1B1C]/30" />
         <div className="relative z-10 text-center">
           <h1 className="heading-1 text-primary-foreground">Track Your Donation</h1>
-          <p className="text-sm text-primary-foreground/60 mt-3">See exactly where your money goes</p>
+          <p className="text-sm text-primary-foreground/60 mt-3">Check the status of your gift</p>
         </div>
       </section>
 
@@ -84,7 +79,7 @@ const TrackDonation = () => {
               value={paymentId}
               onChange={(e) => setPaymentId(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-              placeholder="e.g. pay_XXXXXXXXXX"
+              placeholder="From your receipt email"
               autoComplete="off"
               className="no-float flex-1 h-[52px] px-4 text-[15px] font-[500] bg-white border-[1.5px] border-[var(--border-color)] rounded-[10px] shadow-[inset_0_1px_0_rgba(0,0,0,0.02)] focus:border-[var(--teal)] focus:shadow-[0_0_0_4px_rgba(31,154,168,0.10)] outline-none transition-all"
             />
@@ -92,7 +87,7 @@ const TrackDonation = () => {
               {loading ? <Loader2 size={18} className="animate-spin" /> : <Search size={18} />} {loading ? "Tracking…" : "Track"}
             </button>
           </div>
-          <p className="text-[11px] text-[var(--light)] mt-2">Try: pay_ABC123XYZ or pay_DEF456UVW</p>
+          <p className="text-[12px] text-[var(--mid)] mt-2">The Payment ID is in the receipt we emailed you.</p>
         </div>
 
         <AnimatePresence mode="wait">
@@ -110,11 +105,11 @@ const TrackDonation = () => {
               <div className="global-card">
                 <div className="flex items-center justify-between mb-4">
                   <div>
-                    <p className="text-3xl font-bold text-teal">₹{result.amount.toLocaleString()}</p>
-                    <p className="text-sm text-text-light">{result.gateway} • {result.createdAt}</p>
+                    <p className="text-3xl font-bold text-teal">₹{Number(result.amount || 0).toLocaleString("en-IN")}</p>
+                    <p className="text-sm text-text-light"><span className="capitalize">{result.gateway}</span> • {result.createdAt}</p>
                   </div>
                   <span className={`text-xs font-semibold px-3 py-1 rounded-full ${allComplete ? "bg-green-100 text-green-700" : "bg-teal-light text-teal"}`}>
-                    {allComplete ? "Complete" : `${completedCount}/4 stages`}
+                    {allComplete ? "Complete" : `${completedCount} of ${total} steps`}
                   </span>
                 </div>
 
@@ -125,7 +120,7 @@ const TrackDonation = () => {
                       <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${s.completed ? "bg-teal text-primary-foreground" : "bg-border text-text-light"}`}>
                         {s.completed ? <CheckCircle size={18} /> : <span className="text-sm font-bold">{i + 1}</span>}
                       </div>
-                      {i < 3 && <div className={`h-0.5 flex-1 ${result.stages[i + 1]?.completed ? "bg-teal" : "bg-border"}`} />}
+                      {i < total - 1 && <div className={`h-0.5 flex-1 ${result.stages[i + 1]?.completed ? "bg-teal" : "bg-border"}`} />}
                     </div>
                   ))}
                 </div>
@@ -145,8 +140,8 @@ const TrackDonation = () => {
 
                 {allComplete && (
                   <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.8 }} className="mt-6 bg-teal text-primary-foreground rounded-xl p-5 text-center">
-                    <p className="font-bold">🎉 Your donation has been fully deployed.</p>
-                    <p className="text-sm text-primary-foreground/80 mt-1">Thank you for completing this journey with us.</p>
+                    <p className="font-bold">Your donation is confirmed.</p>
+                    <p className="text-sm text-primary-foreground/80 mt-1">Thank you for your support.</p>
                   </motion.div>
                 )}
               </div>

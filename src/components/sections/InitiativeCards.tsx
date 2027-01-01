@@ -2,7 +2,7 @@ import { motion } from "framer-motion";
 import { Heart, BookOpen, Users, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { SectionHeader } from "../ui/SectionHeader";
-import ImagePlaceholder from "../ui/ImagePlaceholder";
+import { sample } from "@/lib/sample-content";
 import { useCMSList } from "@/hooks/useCMSList";
 import { useGoldenAgeEnabled, isGoldenAgePath } from '@/hooks/useFeatureFlags';
 
@@ -10,7 +10,7 @@ const defaultCards = [
   {
     icon: Heart,
     title: "Medical Aid & Hospital Support",
-    desc: "Emergency medical care, hospital admissions, medicine support, and health camps for underprivileged families across Kolkata.",
+    desc: "Help with emergency care, hospital admissions, medicines and health camps for families across Kolkata who cannot afford them.",
     link: "/initiatives/medical",
     linkText: "Explore",
     chip: "₹500 onwards",
@@ -38,7 +38,7 @@ const defaultCards = [
     textColor: "text-[var(--purple)]",
     chipBg: "bg-[var(--purple-light)] text-[var(--purple)]",
     imgCategory: "classroom" as const,
-    featured: true,
+    featured: sample(true, false),
   },
   {
     icon: Users,
@@ -96,11 +96,11 @@ const InitiativeCards = () => {
       <div className="container">
         <SectionHeader
           label="What We Do"
-          title="Three Ways We Create Impact"
-          subtitle="Every initiative is designed for direct, measurable impact on real lives in Kolkata."
+          title={`${["", "One Way", "Two Ways", "Three Ways", "Four Ways", "Five Ways", "Six Ways"][visibleCards.length] ?? "How"} We Create Impact`}
+          subtitle="Each programme supports families in Kolkata directly."
         />
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className={`grid grid-cols-1 gap-6 ${visibleCards.length === 2 || visibleCards.length === 4 ? "md:grid-cols-2 max-w-[960px] mx-auto" : "lg:grid-cols-3"}`}>
           {visibleCards.map((card: any, i: number) => (
             <motion.div
               key={card.title}
@@ -124,10 +124,8 @@ const InitiativeCards = () => {
                 )}
 
                 <div className={`relative h-[160px] lg:h-[180px] w-full bg-gradient-to-br ${card.gradient} flex items-center justify-center overflow-hidden flex-shrink-0`}>
-                  {card.image ? (
+                  {card.image && (
                     <img src={card.image} alt={card.title} className="absolute inset-0 w-full h-full object-cover" loading="lazy" decoding="async" />
-                  ) : (
-                    <ImagePlaceholder category={card.imgCategory} className="absolute inset-0 w-full h-full opacity-[0.2] object-cover mix-blend-overlay" />
                   )}
                   {!card.image && card.svgElement}
                   <div className="relative z-10 w-14 h-14 rounded-2xl bg-white/[0.15] backdrop-blur-sm flex items-center justify-center border border-white/[0.2]">

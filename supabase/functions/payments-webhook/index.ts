@@ -30,7 +30,10 @@ Deno.serve(async (req) => {
     const type = event.type as string
     const obj = event.data?.object || {}
 
-    if (type === 'checkout.session.completed') {
+    // A bank debit can finish checkout before the money arrives. Those sessions are
+    // settled later by the `async_payment_*` events.
+    const settled = ['paid', 'no_payment_required'].includes(obj.payment_status)
+    if (type === 'checkout.session.async_payment_succeeded' || (type === 'checkout.session.completed' && settled)) {
       const sessionId = obj.id || obj.session_id
       const paymentIntent = typeof obj.payment_intent === 'string' ? obj.payment_intent : obj.payment_intent?.id || obj.payment_intent_id
       const recordId = obj.metadata?.record_id
@@ -51,10 +54,14 @@ Deno.serve(async (req) => {
             : {}),
         })
         .eq(recordId ? 'id' : 'stripe_session_id', recordId || sessionId)
+        // Stripe may deliver an event more than once. Only the first delivery
+        // changes the row, so the emails below go out once.
+        .not('status', 'in', '(succeeded,paid,active)')
         .select()
-        .single()
+        .maybeSingle()
 
-      if (error) console.error('[webhook update]', error)
+      // Answering with an error makes Stripe try again, so no payment is lost.
+      if (error) throw error
 
       // Fire emails
       if (row) {
@@ -142,23 +149,28 @@ Deno.serve(async (req) => {
     } else if (type === 'customer.subscription.updated' || type === 'customer.subscription.deleted') {
       // Mirror Stripe's status (active, past_due, canceled…) onto the original
       // donation so staff can see who is still giving monthly.
-      await supabase
+      const { error } = await supabase
         .from('donations')
         .update({ subscription_status: obj.status })
         .eq('stripe_subscription_id', obj.id)
         .is('parent_donation_id', null)
-    } else if (type === 'payment_intent.payment_failed' || type === 'checkout.session.expired') {
+      if (error) throw error
+    } else if (type === 'checkout.session.async_payment_failed' || type === 'checkout.session.expired') {
+      // `payment_intent.payment_failed` is ignored on purpose: after a declined card
+      // the donor can still pay with another one in the same checkout.
       const sessionId = obj.id || obj.session_id
       const recordId = obj.metadata?.record_id
       const cause = obj.metadata?.cause
       const targetTable = cause === 'goldenage' ? 'goldenage_registrations' : 'donations'
-      await supabase.from(targetTable).update({ status: cause === 'goldenage' ? 'cancelled' : 'failed' })
+      const { error } = await supabase.from(targetTable).update({ status: cause === 'goldenage' ? 'cancelled' : 'failed' })
         .eq(recordId ? 'id' : 'stripe_session_id', recordId || sessionId)
+        .eq('status', 'pending')
+      if (error) throw error
     }
 
     return new Response(JSON.stringify({ received: true }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
   } catch (err) {
     console.error('[payments-webhook]', err)
-    return new Response(JSON.stringify({ error: (err as Error).message }), { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    return new Response(JSON.stringify({ error: 'Webhook failed' }), { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
   }
 })

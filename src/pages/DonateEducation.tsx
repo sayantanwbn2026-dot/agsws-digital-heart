@@ -7,13 +7,14 @@ import { Link } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { CheckCircle, Shield, Gift, Loader2 } from "lucide-react";
+import { Gift, Loader2 } from "lucide-react";
 import ImpactVisualiser from "@/components/donation/ImpactVisualiser";
-import CampaignThermometer from "@/components/campaign/CampaignThermometer";
+import DonateSidebar, { donateSidebarDefaults, type DonateSidebarContent } from "@/components/donation/DonateSidebar";
+import { sample } from "@/lib/sample-content";
+import { isValidIndianPhone } from "@/lib/validation";
 import PageHero from "@/components/layout/PageHero";
 import toast from "react-hot-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { dedupedJsonFetch } from "@/lib/request-dedupe";
 import { createStripeCheckoutRedirect } from "@/lib/stripeCheckout";
 import { IS_DEMO, withDemoFlag } from "@/lib/demo-mode";
 import { PremiumInput, PremiumTextarea } from "@/components/ui/PremiumFormElements";
@@ -22,8 +23,8 @@ import { sanitizeINRInput, formatINR, validateINRAmount, INR_MAX } from "@/lib/i
 const donorSchema = z.object({
   name: z.string().min(2, "Name is required"),
   email: z.string().email("Valid email required"),
-  phone: z.string().min(10, "Valid phone required"),
-  showOnWall: z.boolean().default(true),
+  phone: z.string().refine(isValidIndianPhone, "Enter a 10-digit mobile number"),
+  showOnWall: z.boolean().default(false),
   isGift: z.boolean().default(false),
   giftRecipientName: z.string().optional(),
   giftRecipientEmail: z.string().optional(),
@@ -32,36 +33,20 @@ const donorSchema = z.object({
 
 type DonorFormData = z.infer<typeof donorSchema>;
 
-// End of the current quarter, so the campaign countdown never shows a past
-// date. Replace with a real campaign deadline from the CMS when one exists.
-// Placeholder campaign window: always a rolling 45 days out, so the countdown
-// never reads "0d left" the way the old hardcoded 2025 date did. Formatted from
-// local date parts — toISOString() would shift the day back in IST.
-// Replace with a real deadline from the CMS when campaigns are managed there.
-const { deadline: campaignDeadline, label: campaignQuarter } = (() => {
-  const end = new Date();
-  end.setDate(end.getDate() + 45);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return {
-    deadline: `${end.getFullYear()}-${pad(end.getMonth() + 1)}-${pad(end.getDate())}`,
-    label: `Q${Math.floor(end.getMonth() / 3) + 1}`,
-  };
-})();
-
 interface DonationTier { value: number; impact: string }
 
 // Fallback donation tiers. The live values come from the `donate_education` CMS
 // section; these keep the page usable if that row is missing or empty.
 const FALLBACK_TIERS: DonationTier[] = [
-  { value: 1500, impact: "School books & stationery for 1 child, full year" },
-  { value: 2500, impact: "Mid-day school meals for 1 child, one term (90 days)" },
-  { value: 5000, impact: "Full academic year school fees at partner schools" },
-  { value: 12000, impact: "Complete sponsorship — fees, books, meals & uniform" },
+  { value: 1500, impact: sample("School books & stationery for 1 child, full year", "Helps with school books and stationery") },
+  { value: 2500, impact: sample("Mid-day school meals for 1 child, one term (90 days)", "Helps with school meals") },
+  { value: 5000, impact: sample("Full academic year school fees at partner schools", "Helps with a child's school fees") },
+  { value: 12000, impact: sample("Complete sponsorship — fees, books, meals & uniform", "Helps with fees, books, meals and uniform") },
 ];
 
 const DonateEducation = () => {
   useSEO("Donate Education", "Donate to AGSWS Education — sponsor scholarships and learning programs.");
-  const { data: tierSection } = useCMSSection<{ tiers: DonationTier[] }>("donate_education", { tiers: FALLBACK_TIERS });
+  const { data: tierSection } = useCMSSection<{ tiers: DonationTier[] } & DonateSidebarContent>("donate_education", { ...donateSidebarDefaults, tiers: FALLBACK_TIERS });
   // Labels are derived from the amount, so authors only ever type the number
   // and its impact line — the two can never drift apart.
   const amounts = useMemo(() => {
@@ -79,41 +64,9 @@ const DonateEducation = () => {
   const [customAmount, setCustomAmount] = useState("");
   const [frequency, setFrequency] = useState<"once" | "monthly">("once");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [liveDonations, setLiveDonations] = useState<Array<{ city: string; amount: string; time: string }>>([]);
-
-  useEffect(() => {
-    let cancelled = false;
-    // Routed through the data-api edge function rather than the
-    // get_donations_wall RPC: execute on that function was revoked from `anon`,
-    // so calling it from the browser returned 401 and this strip silently
-    // stayed empty. The Donor Wall page already reads it this way.
-    const params = new URLSearchParams({ gateway: "education", limit: "4" });
-    const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/data-api?action=donor-wall&${params}`;
-    dedupedJsonFetch<any[]>(
-      "donor-wall:education:4",
-      url,
-      { headers: { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY } },
-      { ttlMs: 12000 }
-    )
-      .then((rows) => {
-        if (cancelled || !Array.isArray(rows) || !rows.length) return;
-        const fmt = (rupees: number) =>
-          new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(rupees || 0);
-        setLiveDonations(
-          rows.map((d: any) => ({
-            city: d.city || d.donor_first_name || d.name || "Friend",
-            amount: fmt(d.amount),
-            time: d.time || "",
-          }))
-        );
-      })
-      .catch((e) => console.error("[donate-education donor strip]", e));
-    return () => { cancelled = true; };
-  }, []);
-
   const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm<DonorFormData>({
     resolver: zodResolver(donorSchema),
-    defaultValues: { showOnWall: true, isGift: false },
+    defaultValues: { showOnWall: false, isGift: false },
   });
 
   const isGift = watch("isGift");
@@ -175,7 +128,7 @@ const DonateEducation = () => {
     } catch (err: any) {
       checkoutRedirect.cancel();
       console.error(err);
-      toast.error(err.message || "Something went wrong. Please try again.");
+      toast.error("We could not open the payment page. You have not been charged. Please try again.");
       setIsSubmitting(false);
     }
   };
@@ -245,7 +198,7 @@ const DonateEducation = () => {
               </div>
 
               <div className="mb-8">
-                <label className="text-[11px] font-[600] uppercase tracking-[0.12em] text-[var(--mid)] mb-2 block">
+                <label htmlFor="custom-amount" className="text-[11px] font-[600] uppercase tracking-[0.12em] text-[var(--mid)] mb-2 block">
                   Or enter custom amount
                 </label>
                 <div className="relative group">
@@ -253,6 +206,7 @@ const DonateEducation = () => {
                     ₹
                   </span>
                   <input
+                    id="custom-amount"
                     type="text"
                     inputMode="numeric"
                     pattern="[0-9]*"
@@ -273,7 +227,7 @@ const DonateEducation = () => {
             </FadeInUp>
 
             <AnimatePresence>
-              {currentAmount >= 1500 && <ImpactVisualiser amount={currentAmount} gateway="education" />}
+              <ImpactVisualiser amount={currentAmount} tiers={amounts} accent="var(--purple)" />
             </AnimatePresence>
 
             <AnimatePresence>
@@ -288,7 +242,7 @@ const DonateEducation = () => {
 
                     <label className="flex items-center gap-3 cursor-pointer py-3 mt-2">
                       <input placeholder=" " {...register("showOnWall")} type="checkbox" className="w-[18px] h-[18px] rounded border-[1.5px] border-[var(--border-color)] text-[var(--purple)] focus:ring-[var(--purple)]" />
-                      <span className="text-[14px] text-[var(--mid)]">Add my first name and city to the AGSWS Donor Wall</span>
+                      <span className="text-[14px] text-[var(--mid)]">Show my first name on the AGSWS Donor Wall</span>
                     </label>
 
                     <div className="flex items-center gap-3 py-2">
@@ -321,42 +275,7 @@ const DonateEducation = () => {
           </div>
 
           <div className="lg:sticky lg:top-[80px] space-y-6 self-start">
-            <CampaignThermometer goalAmount={300000} raisedAmount={195000} deadlineDate={campaignDeadline} campaignName={`Education ${campaignQuarter} Drive`} compact />
-
-            <div className="bg-[var(--white)] border border-[var(--border-color)] rounded-[var(--radius-2xl)] p-[28px] shadow-[var(--shadow-card)]">
-              <div className="flex items-center gap-3 mb-5">
-                <Shield size={24} className="text-[var(--purple)]" />
-                <span className="font-semibold text-[var(--dark)] text-[16px]">Your Donation is Safe</span>
-              </div>
-              {["Encrypted Stripe checkout", "Email confirmation in seconds", "Funds used only for education"].map((text) => (
-                <div key={text} className="flex items-start gap-3 mb-3.5">
-                  <CheckCircle size={18} className="text-[#16A34A] mt-0.5 flex-shrink-0" />
-                  <span className="text-[14px] leading-snug text-[var(--mid)]">{text}</span>
-                </div>
-              ))}
-            </div>
-
-            {/* Hidden entirely until there are real donations, rather than
-                showing an empty card. */}
-            {liveDonations.length > 0 && (
-            <div className="bg-[var(--white)] border border-[var(--border-color)] rounded-[var(--radius-2xl)] p-[28px] shadow-[var(--shadow-card)]">
-              <h4 className="font-semibold text-[var(--dark)] mb-5 text-[15px]">Recent Support</h4>
-              <div className="space-y-4">
-                {/* Real donations only. This used to fall back to a hardcoded
-                    list of invented donors, which presented made-up activity
-                    to prospective donors as if it were real. */}
-                {liveDonations.map((d, i) => (
-                  <div key={i} className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-full bg-[var(--purple-light)] flex items-center justify-center text-[var(--purple)] font-bold text-sm">{d.city[0]}</div>
-                    <div className="flex-1">
-                      <p className="text-[13px] font-medium text-[var(--dark)]">A donor from {d.city}</p>
-                      <p className="text-[11px] text-[var(--light)]">{d.amount} · {d.time}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-            )}
+            <DonateSidebar content={tierSection} accent="var(--purple)" />
           </div>
         </div>
       </section>

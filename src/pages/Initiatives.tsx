@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { useMemo } from "react";
 import PageHero from "@/components/layout/PageHero";
 import { useDonateOverlay } from "@/contexts/DonateOverlayContext";
+import { sampleList } from "@/lib/sample-content";
 import { useCMSList } from "@/hooks/useCMSList";
 import { useGoldenAgeEnabled, isGoldenAgePath } from '@/hooks/useFeatureFlags';
 
@@ -12,17 +13,17 @@ const iconMap: Record<string, any> = { Heart, BookOpen, Users };
 const defaultInitiatives = [
   {
     icon: Heart, title: "Medical Aid & Hospital Support",
-    desc: "We provide emergency medical care, hospital admissions, surgery support, medicine funding, and health camps for families who cannot afford treatment. Our network of 6 partner hospitals ensures rapid access to quality care.",
+    desc: "We help families who cannot afford treatment: emergency care, hospital admissions, surgery, medicines and health camps.",
     features: ["Emergency hospital admissions", "Medicine & treatment funding", "Free health camps", "Post-operative care support"],
-    stats: [{ value: "2,400+", label: "Patients" }, { value: "6", label: "Hospitals" }, { value: "₹18L+", label: "Disbursed" }],
+    stats: sampleList([{ value: "2,400+", label: "Patients" }, { value: "6", label: "Hospitals" }, { value: "₹18L+", label: "Disbursed" }]),
     link: "/donate/medical", detailLink: "/initiatives/medical", linkText: "Donate to Medical Aid",
     gradient: "from-[var(--teal)] to-[var(--teal-dark)]", lightBg: "bg-[var(--teal-light)]", textColor: "text-[var(--teal)]",
   },
   {
     icon: BookOpen, title: "Education Support",
-    desc: "From scholarships to community libraries, we ensure children from low-income families have access to quality education.",
+    desc: "We help children from low-income families stay in school, with fees, books, libraries and tutoring.",
     features: ["Full & partial scholarships", "Community libraries", "After-school tutoring", "Digital literacy programs"],
-    stats: [{ value: "850+", label: "Students" }, { value: "3", label: "Libraries" }, { value: "₹12L+", label: "Sponsored" }],
+    stats: sampleList([{ value: "850+", label: "Students" }, { value: "3", label: "Libraries" }, { value: "₹12L+", label: "Sponsored" }]),
     link: "/donate/education", detailLink: "/initiatives/education", linkText: "Sponsor Education",
     gradient: "from-[var(--purple)] to-[#4A48A0]", lightBg: "bg-[var(--purple-light)]", textColor: "text-[var(--purple)]",
   },
@@ -30,7 +31,7 @@ const defaultInitiatives = [
     icon: Users, title: "GoldenAge Care",
     desc: "Designed for NRKs whose elderly parents live alone in Kolkata. Enroll your parent, and we become their local emergency contact.",
     features: ["24/7 emergency helpline", "Hospital admission coordination", "Regular wellness check-ins", "Real-time family updates"],
-    stats: [{ value: "120+", label: "Families" }, { value: "24/7", label: "Helpline" }, { value: "2hr", label: "Response" }],
+    stats: sampleList([{ value: "120+", label: "Families" }, { value: "24/7", label: "Helpline" }, { value: "2hr", label: "Response" }]),
     link: "/register-parent", detailLink: "/register-parent", linkText: "Enroll a Parent",
     gradient: "from-[var(--beige)] to-[var(--teal)]", lightBg: "bg-[var(--yellow-light)]", textColor: "text-[var(--beige)]",
   },
@@ -53,7 +54,7 @@ const Initiatives = () => {
   const initiatives = useMemo(() => {
     if (cmsInitiatives.length > 0) {
       return cmsInitiatives.map((item: any, i: number) => ({
-        ...defaultInitiatives[i] || defaultInitiatives[0],
+        ...(defaultInitiatives.find((d) => item.link && (d.link === item.link || d.detailLink === item.link)) || defaultInitiatives[i] || defaultInitiatives[0]),
         title: item.title,
         desc: item.description,
         icon: iconMap[item.icon] || Heart,
@@ -73,7 +74,7 @@ const Initiatives = () => {
 
   return (
     <main id="main-content">
-      <PageHero title="Our Initiatives" label="What We Do" subtitle="Every initiative is designed for direct, measurable impact on real lives across Kolkata." size="md" bgVariant="teal-dark" />
+      <PageHero title="Our Initiatives" label="What We Do" subtitle="How we support families across Kolkata, and how you can help." size="md" bgVariant="teal-dark" />
       <section className="bg-[var(--bg)] py-16 lg:py-24">
         <div className="max-w-[var(--container)] mx-auto px-[var(--container-px)] space-y-8">
           {visibleInitiatives.map((item: any, i: number) => (
@@ -96,7 +97,7 @@ const Initiatives = () => {
                       </div>
                     </div>
                     <div className="flex-1">
-                      <h3 className="text-[22px] lg:text-[26px] font-[800] text-[var(--dark)] tracking-[-0.02em] mb-3">{item.title}</h3>
+                      <h2 className="text-[22px] lg:text-[26px] font-[800] text-[var(--dark)] tracking-[-0.02em] mb-3">{item.title}</h2>
                       <p className="text-[14px] lg:text-[15px] text-[var(--mid)] leading-[1.75] mb-6 max-w-[600px]">{item.desc}</p>
                       {item.features && (
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-8">
@@ -130,8 +131,8 @@ const Initiatives = () => {
               <button onClick={openOverlay} className="px-8 py-4 bg-[var(--yellow)] text-[var(--dark)] font-[700] text-[14px] rounded-full hover:shadow-[var(--shadow-yellow)] hover:scale-[1.03] active:scale-[0.97] transition-all">Donate Now →</button>
               <Link to="/volunteer-portal" className="px-8 py-4 border border-white/20 text-white font-[600] text-[14px] rounded-full hover:bg-white/[0.06] transition-all text-center">Volunteer With Us</Link>
             </div>
-            <div className="flex justify-center gap-5 mt-8">
-              {["Secure Stripe Checkout", "100% Transparent", "Registered NGO"].map(text => (
+            <div className="flex flex-wrap justify-center gap-x-5 gap-y-2 mt-8">
+              {["Secure Stripe Checkout", "Choose Your Cause", "Track Your Donation"].map(text => (
                 <span key={text} className="flex items-center gap-1.5 text-[11px] text-white/50 font-[500]"><Shield size={12} className="text-[var(--yellow)]" />{text}</span>
               ))}
             </div>

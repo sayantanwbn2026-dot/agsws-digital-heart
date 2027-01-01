@@ -11,11 +11,11 @@ const defaultData = {
   badge: "Make a Difference Today",
   headline: "Every Rupee Writes a New Story",
   highlight: "New Story",
-  subtitle: "Join thousands of donors who are transforming healthcare and education for underprivileged families across Kolkata.",
+  subtitle: "Your gift helps families across Kolkata with medical care and education.",
   features: [
-    { icon: "Shield", title: "100% Transparent", desc: "Every donation tracked and reported with full accountability." },
-    { icon: "Clock", title: "2-Hour Response", desc: "Emergency medical support within 2 hours of activation." },
-    { icon: "HeartHandshake", title: "Direct Impact", desc: "78p of every rupee goes directly to patient care and education." },
+    { icon: "Shield", title: "Track Your Gift", desc: "Look up your donation at any time with your payment reference." },
+    { icon: "Clock", title: "One-Time or Monthly", desc: "Give once, or set up a monthly donation you can stop at any time." },
+    { icon: "HeartHandshake", title: "You Choose the Cause", desc: "Direct your donation to medical aid or to education." },
   ],
 };
 

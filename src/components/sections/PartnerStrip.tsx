@@ -1,4 +1,5 @@
 import { useCMSList } from "@/hooks/useCMSList";
+import { sampleList } from "@/lib/sample-content";
 
 const staticPartners = [
   "Kolkata Medical Trust", "Bengal Education Foundation", "City Hospital Network",
@@ -10,7 +11,9 @@ const PartnerStrip = () => {
   const { data: cmsPartners } = useCMSList<any>('cms_partners', [], {
     orderBy: { column: 'sort_order' }
   });
-  const partners = cmsPartners.length ? cmsPartners.map((p: any) => p.name) : staticPartners;
+  const partners = cmsPartners.length ? cmsPartners.map((p: any) => p.name) : sampleList(staticPartners);
+
+  if (!partners.length) return null;
 
   return (
     <section className="bg-white section-sm overflow-hidden">

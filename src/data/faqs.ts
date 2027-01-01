@@ -1,4 +1,6 @@
-export const faqs = [
+import { IS_DEMO } from "@/lib/demo-mode";
+
+const sampleFaqs = [
   { question: "What payment methods do you accept?", answer: "We accept credit and debit cards (Visa, Mastercard, American Express, RuPay) via our secure Stripe-powered checkout. All transactions are SSL encrypted.", category: "Donations" },
   { question: "How is my donation used?", answer: "78% of all donations go directly to program costs (medical aid, education materials, emergency response). 12% covers operations, and 10% goes to administration. We publish quarterly financial reports for full transparency.", category: "Donations" },
   { question: "Will I get a receipt for my donation?", answer: "Yes. A confirmation receipt is emailed to you immediately after a successful payment. It contains your donation amount, payment ID, and the cause you supported.", category: "Donations" },
@@ -12,3 +14,17 @@ export const faqs = [
   { question: "How can I volunteer with AGSWS?", answer: "We welcome volunteers for medical coordination, education tutoring, field work, and administrative support. Visit our Contact page and fill out the volunteer interest form. We'll match you with a role based on your skills and availability.", category: "About AGSWS" },
   { question: "Do you accept international donations?", answer: "Currently, we accept donations from Indian bank accounts and cards. We are in the process of applying for FCRA registration to accept foreign contributions. Please check back or contact us for updates.", category: "About AGSWS" },
 ];
+
+// What a live site says until questions are written in the CMS: only things the
+// site itself does, no claims about registration, spending or response times.
+const liveFaqs = [
+  { question: "What payment methods do you accept?", answer: "Donations are taken through Stripe's secure checkout, which shows the cards and other payment methods available to you.", category: "Donations" },
+  { question: "How do I know my donation arrived?", answer: "You are taken to a confirmation page once the payment goes through. Keep the reference shown there: you can look up your donation with it on the Track Donation page.", category: "Donations" },
+  { question: "Can I choose what my donation supports?", answer: "Yes. Choose Medical Aid or Education Support when you donate.", category: "Donations" },
+  { question: "What if I was charged twice or made a mistake?", answer: "Write to us from the Contact page with your payment reference. Our Refund Policy explains how refunds are handled.", category: "Donations" },
+  { question: "How can I ask for help?", answer: "Fill in the form on the Apply for Support page for medical or education help. You will get a reference number to follow your application with.", category: "Support" },
+  { question: "How can I volunteer?", answer: "Choose a role on the Contact page and send us your details. We will get in touch with you.", category: "About AGSWS" },
+  { question: "Can my company work with you?", answer: "Yes. Send us a proposal from the CSR Partnership page.", category: "About AGSWS" },
+];
+
+export const faqs = IS_DEMO ? sampleFaqs : liveFaqs;

@@ -1,35 +1,35 @@
 # AGSWS — Social Welfare Society
 
-> A Kolkata-based NGO providing medical aid and education support for families across West Bengal. Donations are 80G tax-deductible.
+> A Kolkata-based NGO providing medical aid and education support for families across West Bengal.
 
-AGSWS runs two core programs — Medical Aid (emergency care, surgeries, medicines) and Education Support (school sponsorships for under-resourced children). The site supports online donations, beneficiary applications, CSR partnerships, and volunteering.
+AGSWS runs two core programs — Medical Aid (treatment, surgery, medicines) and Education Support (school fees, books and learning materials). The site supports online donations, beneficiary applications, CSR partnerships, and volunteering.
 
 ## Pages
 
-- [Home](/): Mission overview, featured causes, and live impact ticker.
+- [Home](/): Mission overview, and featured causes.
 - [About](/about): History, leadership, and operating model.
 - [Initiatives](/initiatives): All AGSWS programs at a glance.
-- [Medical Aid](/initiatives/medical): Hospital and emergency care program details.
-- [Education Support](/initiatives/education): Child sponsorship program details.
-- [Donate – Medical](/donate/medical): Give to medical aid (80G eligible).
-- [Donate – Education](/donate/education): Sponsor a child's school year.
+- [Medical Aid](/initiatives/medical): How medical aid works and how to apply.
+- [Education Support](/initiatives/education): How education support works and how to apply.
+- [Donate – Medical](/donate/medical): Give to medical aid.
+- [Donate – Education](/donate/education): Give to a child's education.
 - [Apply for Support](/apply): Beneficiary application for medical or education aid.
 - [CSR Partnership](/csr): Corporate partnership and CSR proposals.
 - [Volunteer Portal](/volunteer-portal): Join as a volunteer.
-- [Donor Wall](/donor-wall): Recent donors and contribution stories.
-- [Impact Report](/impact): Annual impact, financials, and fund journey.
-- [Transparency](/transparency): Governance, audits, and disclosures.
+- [Donor Wall](/donor-wall): Recent donors.
+- [Impact Report](/impact): Impact and finances.
+- [Transparency](/transparency): How donations are handled, and published reports.
 - [Events](/events): Upcoming and past events.
 - [Gallery](/gallery): Event photo albums.
 - [Blog](/blog): Stories from the field.
 - [Updates](/updates): Newsletter and WhatsApp field updates.
 - [Resources](/resources): Downloadable guides and forms.
-- [FAQ](/faq): Donations, registration, and tax questions.
+- [FAQ](/faq): Common questions.
 - [Contact](/contact): Office address, phone, and email.
 
 ## Optional
 
-- [Track Donation](/track-donation): Look up the journey of a past donation.
+- [Track Donation](/track-donation): Check the status of a donation.
 - [Privacy Policy](/privacy)
 - [Terms of Use](/terms)
 - [Refund Policy](/refund)

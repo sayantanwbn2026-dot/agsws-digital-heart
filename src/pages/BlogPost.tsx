@@ -3,7 +3,8 @@ import { useSEO } from "@/hooks/useSEO";
 import { stories } from "@/data/stories";
 import { useCMSList } from "@/hooks/useCMSList";
 import { motion, useScroll, useTransform } from "framer-motion";
-import { Twitter, MessageCircle, Linkedin, Copy, ArrowLeft, Heart, Clock, User, TrendingUp, BookOpen } from "lucide-react";
+import { paragraphs, readTime } from "@/lib/article";
+import { ArrowLeft, Clock, User } from "lucide-react";
 import ShareSheet from "@/components/ui/ShareSheet";
 import FadeInUp from "@/components/ui/FadeInUp";
 import { useMemo, useRef } from "react";
@@ -31,18 +32,21 @@ const BlogPost = () => {
       return {
         title: fromCms.title,
         slug: fromCms.slug,
-        category: fromCms.category || 'Community',
+        category: fromCms.category || 'Story',
+        image: fromCms.image || '',
+        published: fromCms.published_at || '',
         excerpt: fromCms.excerpt || '',
         body: fromCms.content || fromCms.excerpt || '',
         date: fromCms.published_at
           ? new Date(fromCms.published_at).toLocaleDateString('en-IN', { year: 'numeric', month: 'short', day: 'numeric' })
           : '',
         author: fromCms.author || 'AGSWS Team',
-        readTime: '5 min read',
+        readTime: readTime(fromCms.content),
         color: 'teal',
       };
     }
-    return stories.find((s) => s.slug === slug);
+    const sampleStory = stories.find((s) => s.slug === slug);
+    return sampleStory && { ...sampleStory, image: '', published: sampleStory.date };
   }, [cmsBlog, slug]);
   const containerRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll();
@@ -59,13 +63,14 @@ const BlogPost = () => {
             "@type": "Article",
             headline: story.title,
             description: story.excerpt,
-            author: { "@type": "Person", name: story.author },
-            datePublished: story.date,
+            author: { "@type": story.author.startsWith("AGSWS") ? "Organization" : "Person", name: story.author },
+            datePublished: story.published || undefined,
+            image: story.image || `${SITE_URL}/og-image.png`,
             articleSection: story.category,
             publisher: {
               "@type": "Organization",
               name: "AGSWS",
-              logo: { "@type": "ImageObject", url: `${SITE_URL}/favicon.ico` },
+              logo: { "@type": "ImageObject", url: `${SITE_URL}/icon-512.png` },
             },
             mainEntityOfPage: `${SITE_URL}/blog/${slug}`,
           },
@@ -75,7 +80,7 @@ const BlogPost = () => {
 
   const relatedStories = useMemo(() => {
     const pool = cmsBlog.length
-      ? cmsBlog.map((p: any) => ({ slug: p.slug, title: p.title, excerpt: p.excerpt || '', category: p.category || 'Community', color: 'teal', readTime: '5 min read' }))
+      ? cmsBlog.map((p: any) => ({ slug: p.slug, title: p.title, excerpt: p.excerpt || '', category: p.category || 'Story', color: 'teal', readTime: readTime(p.content) }))
       : stories;
     return pool.filter((s: any) => s.slug !== slug).slice(0, 3);
   }, [cmsBlog, slug]);
@@ -128,8 +133,8 @@ const BlogPost = () => {
             <p className="text-white/60 text-[16px] leading-[1.7] mb-8">{story.excerpt}</p>
             <div className="flex items-center gap-5 text-[13px] text-white/40">
               <span className="flex items-center gap-1.5"><User size={13} /> {story.author}</span>
-              <span className="flex items-center gap-1.5"><Clock size={13} /> {story.readTime}</span>
-              <span>{new Date(story.date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span>
+              {story.readTime && <span className="flex items-center gap-1.5"><Clock size={13} /> {story.readTime}</span>}
+              {story.published && <time dateTime={story.published}>{new Date(story.published).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</time>}
             </div>
           </motion.div>
         </div>
@@ -140,38 +145,16 @@ const BlogPost = () => {
         <div className="max-w-[680px] mx-auto px-6">
           <FadeInUp>
             <div className="prose-custom">
-              <p className="text-[18px] leading-[1.9] text-[var(--dark)] mb-8 first-letter:text-[52px] first-letter:font-[800] first-letter:float-left first-letter:mr-3 first-letter:mt-1">
-                {story.body}
-              </p>
-              <p className="text-[16px] leading-[1.85] text-[var(--mid)] mb-8">
-                This story represents one of the hundreds of lives AGSWS touches every year. Behind every statistic is a real person, a real family, and a real transformation made possible by the generosity of donors like you.
-              </p>
-
-              {/* Inline stat strip */}
-              <div className="grid grid-cols-3 gap-4 my-12 py-8 border-y border-[var(--border-color)]">
-                {[
-                  { icon: Heart, label: "Lives Touched", value: "2,400+" },
-                  { icon: TrendingUp, label: "Success Rate", value: "94%" },
-                  { icon: BookOpen, label: "Programs Active", value: "12" },
-                ].map(s => (
-                  <div key={s.label} className="text-center">
-                    <s.icon size={20} className="mx-auto mb-2" style={{ color: accent }} />
-                    <p className="text-[22px] font-[800] text-[var(--dark)]">{s.value}</p>
-                    <p className="text-[11px] text-[var(--light)] uppercase tracking-[0.08em] font-[500]">{s.label}</p>
-                  </div>
-                ))}
-              </div>
-
-              <h2 className="text-[24px] font-[700] text-[var(--dark)] mt-12 mb-4">Community Reception</h2>
-              <blockquote className="relative pl-8 my-10">
-                <div className="absolute left-0 top-0 bottom-0 w-[4px] rounded-full" style={{ backgroundColor: accent }} />
-                <p className="text-[20px] font-[300] italic text-[var(--mid)] leading-[1.7]">
-                  "Every donation, no matter how small, creates ripples that change lives across Kolkata."
+              {story.image && (
+                <img src={story.image} alt={story.title} className="mb-10 w-full rounded-[14px] object-cover" decoding="async" />
+              )}
+              {paragraphs(story.body).map((text, i) => (
+                <p key={i} className={i === 0
+                  ? "text-[18px] leading-[1.9] text-[var(--dark)] mb-8 first-letter:text-[52px] first-letter:font-[800] first-letter:float-left first-letter:mr-3 first-letter:mt-1"
+                  : "text-[16.5px] leading-[1.85] text-[var(--mid)] mb-7"}>
+                  {text}
                 </p>
-              </blockquote>
-              <p className="text-[16px] leading-[1.85] text-[var(--mid)]">
-                If you'd like to support families like this one, consider making a donation today. Every rupee goes directly to those who need it most.
-              </p>
+              ))}
             </div>
           </FadeInUp>
 
@@ -180,8 +163,8 @@ const BlogPost = () => {
             <motion.div whileHover={{ scale: 1.01 }} className="bg-gradient-to-br from-[var(--teal)] to-[var(--teal-dark)] rounded-[14px] p-10 mt-16 text-center shadow-[var(--shadow-lg)] relative overflow-hidden">
               <div className="absolute inset-0 opacity-[0.04]" style={{ backgroundImage: "radial-gradient(circle at 1px 1px, white 1px, transparent 0)", backgroundSize: "24px 24px" }} />
               <div className="relative">
-                <h3 className="text-[24px] font-[700] text-white mb-3">Support stories like this one</h3>
-                <p className="text-white/60 text-[14px] mb-6">Every rupee directly funds patient care and education programs.</p>
+                <h2 className="text-[24px] font-[700] text-white mb-3 before:hidden">Support stories like this one</h2>
+                <p className="text-white/60 text-[14px] mb-6">Your donation helps families with medical care and education.</p>
                 <Link to="/donate/medical" className="inline-flex items-center gap-2 bg-[var(--yellow)] text-[var(--dark)] px-8 py-3.5 rounded-full font-[700] text-[14px] hover:shadow-[var(--shadow-yellow)] hover:scale-[1.03] transition-all">
                   Donate to this cause →
                 </Link>
@@ -199,16 +182,16 @@ const BlogPost = () => {
       </section>
 
       {/* Related Stories */}
-      <section className="bg-[var(--bg)] py-16 lg:py-24">
+      {relatedStories.length > 0 && <section className="bg-[var(--bg)] py-16 lg:py-24">
         <div className="max-w-[var(--container)] mx-auto px-6">
-          <h3 className="text-[24px] font-[700] text-[var(--dark)] mb-8">More Stories</h3>
+          <h2 className="text-[24px] font-[700] text-[var(--dark)] mb-8">More Stories</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {relatedStories.map((s, i) => (
               <FadeInUp key={s.slug} delay={i * 0.08}>
                 <Link to={`/blog/${s.slug}`}>
                   <motion.div whileHover={{ y: -4 }} className="bg-[var(--white)] rounded-[12px] border border-[var(--border-color)] shadow-[var(--shadow-card)] p-6 h-full transition-all hover:shadow-[var(--shadow-lg)] group">
                     <span className="inline-block text-[10px] font-[600] uppercase tracking-[0.1em] px-2.5 py-1 rounded-full mb-3" style={{ backgroundColor: `${colorMap[s.color]}15`, color: colorMap[s.color] }}>{s.category}</span>
-                    <h4 className="text-[16px] font-[700] text-[var(--dark)] mb-2 group-hover:text-[var(--teal)] transition-colors leading-snug">{s.title}</h4>
+                    <h3 className="text-[16px] font-[700] text-[var(--dark)] mb-2 group-hover:text-[var(--teal)] transition-colors leading-snug">{s.title}</h3>
                     <p className="text-[13px] text-[var(--mid)] leading-[1.6] line-clamp-2">{s.excerpt}</p>
                     <p className="text-[11px] text-[var(--light)] mt-3">{s.readTime}</p>
                   </motion.div>
@@ -217,7 +200,7 @@ const BlogPost = () => {
             ))}
           </div>
         </div>
-      </section>
+      </section>}
     </main>
   );
 };

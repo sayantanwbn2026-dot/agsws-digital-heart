@@ -44,7 +44,7 @@ const AdminLogin = () => {
   };
 
   return (
-    <div
+    <main
       className="cms-shell min-h-screen flex items-center justify-center px-4"
       style={{
         background:
@@ -75,8 +75,10 @@ const AdminLogin = () => {
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-1.5">
-              <label className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground block">Email</label>
+              <label htmlFor="admin-email" className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground block">Email</label>
               <input
+                id="admin-email"
+                autoComplete="username"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -86,9 +88,11 @@ const AdminLogin = () => {
               />
             </div>
             <div className="space-y-1.5">
-              <label className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground block">Password</label>
+              <label htmlFor="admin-password" className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground block">Password</label>
               <div className="relative">
                 <input
+                  id="admin-password"
+                  autoComplete="current-password"
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -98,6 +102,7 @@ const AdminLogin = () => {
                 />
                 <button
                   type="button"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                 >
@@ -130,7 +135,7 @@ const AdminLogin = () => {
           </p>
         </motion.div>
       </motion.div>
-    </div>
+    </main>
   );
 };
 

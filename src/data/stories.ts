@@ -1,4 +1,8 @@
-export const stories = [
+import { IS_DEMO } from "@/lib/demo-mode";
+
+// Sample content for the prototype. A live build gets an empty list, so nothing
+// invented is ever published: see lib/sample-content.ts.
+export const stories = IS_DEMO ? [
   {
     title: "How ₹5,000 Changed Ranu's Story",
     slug: "ranu-mondal-emergency-care",
@@ -65,4 +69,4 @@ export const stories = [
     readTime: "7 min read",
     color: "teal",
   },
-];
+] : [];

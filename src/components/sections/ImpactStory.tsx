@@ -5,6 +5,7 @@ import ImagePlaceholder from "../ui/ImagePlaceholder";
 import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { useDonateOverlay } from "@/contexts/DonateOverlayContext";
+import { sample } from "@/lib/sample-content";
 import { useCMSSection } from "@/hooks/useCMSSection";
 import { useCMSList } from "@/hooks/useCMSList";
 
@@ -12,10 +13,12 @@ import { useCMSList } from "@/hooks/useCMSList";
 // story yet. Kept editable through the cms_sections.impact_story row.
 const defaultData = {
   badge: "Impact Story",
-  headline: "How ₹5,000 Changed Ranu's Story",
-  description:
+  headline: sample("How ₹5,000 Changed Ranu's Story", ""),
+  description: sample(
     "Ranu Mondal, 67, from North Kolkata, was alone when she needed emergency cardiac care. Her son in Bengaluru had registered her through AGSWS six months before. Within 2 hours of her collapse, our team had her admitted at a network hospital — and she made a full recovery.",
-  verified_date: "15 Jan 2025",
+    "",
+  ),
+  verified_date: sample("15 Jan 2025", ""),
 };
 
 const ImpactStory = () => {
@@ -26,7 +29,7 @@ const ImpactStory = () => {
   // The homepage spotlight is now driven by whichever blog post the admin
   // flags as the Impact Story (max 1). If none is flagged — or the column
   // isn't present yet — useCMSList resolves to [] and we fall back to the
-  // editable cms_section content above, so the section never renders empty.
+  // editable cms_section content above, and with no story in either place the section is hidden.
   const { data: impactBlogs } = useCMSList<any>("cms_blog_posts", [], {
     filter: { column: "is_impact_story", value: true },
     limit: 1,
@@ -45,19 +48,21 @@ const ImpactStory = () => {
               month: "short",
               day: "numeric",
             })
-          : "AGSWS Verified",
+          : "",
       }
     : {
         headline: data.headline,
         description: data.description,
         image: "",
         href: "/blog",
-        meta: `AGSWS Verified · ${data.verified_date}`,
+        meta: data.verified_date,
       };
 
   const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start end", "end start"] });
   const leftY = useTransform(scrollYProgress, [0, 1], [30, -30]);
   const rightY = useTransform(scrollYProgress, [0, 1], [-20, 20]);
+
+  if (!story.headline) return null;
 
   return (
     <section ref={sectionRef} className="relative overflow-hidden">
@@ -124,9 +129,11 @@ const ImpactStory = () => {
 
                       {/* Verified footer chip */}
                       <div className="absolute bottom-5 left-5 right-5 flex items-center justify-between gap-3">
-                        <span className="inline-flex items-center gap-2 bg-white/90 backdrop-blur px-3.5 py-2 rounded-full text-[11px] font-[700] text-[var(--dark)] shadow-lg">
-                          <CheckCircle size={13} className="text-[var(--teal)]" /> {story.meta}
-                        </span>
+                        {story.meta ? (
+                          <span className="inline-flex items-center gap-2 bg-white/90 backdrop-blur px-3.5 py-2 rounded-full text-[11px] font-[700] text-[var(--dark)] shadow-lg">
+                            <CheckCircle size={13} className="text-[var(--teal)]" /> {story.meta}
+                          </span>
+                        ) : <span />}
                         <span className="inline-flex items-center gap-1.5 text-[12px] font-[700] text-white opacity-0 group-hover:opacity-100 translate-x-1 group-hover:translate-x-0 transition-all">
                           Read <ArrowRight size={14} />
                         </span>

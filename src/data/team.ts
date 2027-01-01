@@ -1,4 +1,8 @@
-export const team = [
+import { IS_DEMO } from "@/lib/demo-mode";
+
+// Sample content for the prototype. A live build gets an empty list, so nothing
+// invented is ever published: see lib/sample-content.ts.
+export const team = IS_DEMO ? [
   {
     name: "Rajesh Kumar Sharma",
     role: "Founder & President",
@@ -27,4 +31,4 @@ export const team = [
     initials: "MC",
     color: "beige",
   },
-];
+] : [];

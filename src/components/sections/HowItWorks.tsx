@@ -10,8 +10,8 @@ const iconMap: Record<string, any> = { MousePointer2, CreditCard, BarChart2 };
 const defaultData = {
   steps: [
     { id: 'choose', icon: 'MousePointer2', title: "Choose Your Cause", desc: "Pick the cause closest to your heart. Every one of them directly serves families in Kolkata." },
-    { id: 'donate', icon: 'CreditCard', title: "Make a Secure Donation", desc: "Pay by card, UPI, or netbanking through Stripe. SSL-encrypted. Email receipt arrives instantly." },
-    { id: 'impact', icon: 'BarChart2', title: "See Real Impact", desc: "Receive updates on how your donation is used. Quarterly impact reports. Zero overhead fluff." },
+    { id: 'donate', icon: 'CreditCard', title: "Make a Secure Donation", desc: "Pay through Stripe's encrypted checkout. Your receipt is sent by email." },
+    { id: 'impact', icon: 'BarChart2', title: "See Real Impact", desc: "Follow our field updates and stories to see what donations make possible." },
   ],
 };
 
@@ -28,8 +28,6 @@ const HowItWorks = () => {
       <motion.div style={{ y: bgY }} className="absolute inset-0 pointer-events-none">
         <div className="absolute top-[20%] right-[10%] w-[400px] h-[400px] bg-[hsl(var(--primary))]/[0.02] rounded-full blur-[120px]" />
       </motion.div>
-      <TealBlob className="-left-24 top-[8%] w-[320px] h-[320px] hidden md:block" />
-      <PurpleBlob className="-right-16 bottom-[4%] w-[260px] h-[260px] hidden md:block" />
       <TealBlob className="-left-24 top-[8%] w-[320px] h-[320px] hidden md:block" />
       <PurpleBlob className="-right-16 bottom-[4%] w-[260px] h-[260px] hidden md:block" />
 

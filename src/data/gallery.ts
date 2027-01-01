@@ -1,3 +1,5 @@
+import { IS_DEMO } from "@/lib/demo-mode";
+
 export interface GalleryPhoto {
   id: string;
   category: 'medical' | 'education' | 'community' | 'elderly' | 'child' | 'hospital' | 'classroom';
@@ -15,7 +17,9 @@ export interface GalleryVideo {
   date: string;
 }
 
-export const galleryPhotos: GalleryPhoto[] = [
+// Sample content for the prototype. A live build gets an empty list, so nothing
+// invented is ever published: see lib/sample-content.ts.
+export const galleryPhotos: GalleryPhoto[] = IS_DEMO ? [
   { id: "p1", category: "medical", caption: "Free health screening at Shyambazar camp", date: "2025-01-15", location: "North Kolkata", height: 280 },
   { id: "p2", category: "child", caption: "Children receiving new school supplies", date: "2025-01-10", location: "Howrah", height: 200 },
   { id: "p3", category: "elderly", caption: "Elder care wellness check-up visit", date: "2024-12-28", location: "Behala", height: 240 },
@@ -52,10 +56,12 @@ export const galleryPhotos: GalleryPhoto[] = [
   { id: "p34", category: "classroom", caption: "Math competition at partner school", date: "2024-04-20", location: "Shyambazar", height: 160 },
   { id: "p35", category: "elderly", caption: "Birthday celebration for registered elder", date: "2024-04-15", location: "North Kolkata", height: 200 },
   { id: "p36", category: "community", caption: "Earth Day tree plantation drive", date: "2024-04-10", location: "Kolkata", height: 280 },
-];
+] : [];
 
-export const galleryVideos: GalleryVideo[] = [
+// Sample content for the prototype. A live build gets an empty list, so nothing
+// invented is ever published: see lib/sample-content.ts.
+export const galleryVideos: GalleryVideo[] = IS_DEMO ? [
   { id: "v1", title: "AGSWS — One Year of Impact (2024)", duration: "4:32", thumbnailCategory: "community", date: "2025-01-01" },
   { id: "v2", title: "A Day in the Life of an AGSWS Coordinator", duration: "6:15", thumbnailCategory: "medical", date: "2024-09-15" },
   { id: "v3", title: "Education Support Program — Stories of Hope", duration: "3:48", thumbnailCategory: "education", date: "2024-07-20" },
-];
+] : [];

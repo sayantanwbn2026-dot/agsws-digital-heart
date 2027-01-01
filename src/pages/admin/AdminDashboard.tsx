@@ -10,7 +10,7 @@ import {
   BarChart3, PieChart, Activity, Download, ExternalLink,
   AlertTriangle, CheckCircle, Clock, RefreshCw, FileDown,
   Globe, Shield, FolderOpen, Search, CalendarClock, FileSearch, Upload, Home, MapPin, Film, Menu, X,
-  ToggleLeft
+  ToggleLeft, Building2
 } from "lucide-react";
 import { PieChart as RechartsPie, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, LineChart, Line, Legend, AreaChart, Area } from "recharts";
 import CMSContentEditor, { type FieldConfig } from "./components/CMSContentEditor";
@@ -252,6 +252,7 @@ const sections = [
   { id: 'register_parent', label: 'GoldenAge Care Page', icon: Heart, table: '', fields: [], isCustom: true, group: 'Pages' },
   { id: 'analytics_sidebar', label: 'Analytics — Sidebar', icon: BarChart3, table: '', fields: [], isCustom: true, group: 'Pages' },
   { id: 'contact_page', label: 'Contact Page', icon: Mail, table: '', fields: [], isCustom: true, group: 'Pages' },
+  { id: 'csr_page', label: 'CSR Partnership Page', icon: Building2, table: '', fields: [], isCustom: true, group: 'Pages' },
   { id: 'transparency_page', label: 'Transparency Page', icon: Shield, table: '', fields: [], isCustom: true, group: 'Pages' },
   { id: 'footer', label: 'Footer Content', icon: PanelLeftClose, table: '', fields: [], isCustom: true, group: 'Pages' },
 
@@ -274,7 +275,7 @@ const previewUrls: Record<string, string> = {
   medical_page: '/initiatives/medical', education_page: '/initiatives/education',
   donate_medical: '/donate/medical', donate_education: '/donate/education',
   impact_report: '/impact', donor_wall: '/donor-wall', volunteer_portal: '/volunteer-portal',
-  contact_page: '/contact', transparency_page: '/transparency',
+  contact_page: '/contact', transparency_page: '/transparency', csr_page: '/csr',
 };
 
 const CHART_COLORS = ['hsl(187, 68%, 39%)', 'hsl(242, 29%, 50%)', 'hsl(28, 22%, 62%)', 'hsl(47, 80%, 55%)', 'hsl(0, 70%, 55%)', 'hsl(160, 60%, 45%)', 'hsl(280, 50%, 55%)'];
@@ -1429,7 +1430,7 @@ const AdminDashboard = () => {
     if (activeSection === 'impact_story') return <SectionEditor sectionKey="impact_story" title="Impact Story" description="Featured case study with timeline card, hero image, and yellow stat pills" fields={[{ key: 'badge', label: 'Badge Text', type: 'text' }, { key: 'headline', label: 'Headline', type: 'text' }, { key: 'description', label: 'Story Description', type: 'textarea' }, { key: 'image', label: 'Hero Image (optional)', type: 'image', imageFolder: 'impact-story', resolution: '800×600' }, { key: 'pills', label: 'Yellow Stat Pills (e.g. ₹5,000 donated)', type: 'string-list' }, { key: 'case_ref', label: 'Case Reference', type: 'text' }, { key: 'verified_date', label: 'Verified Date', type: 'text' }]} listKey="milestones" listFields={[{ key: 'label', label: 'Label', type: 'text' }, { key: 'detail', label: 'Detail', type: 'text' }]} />;
     if (activeSection === 'cta_banner') return <SectionEditor sectionKey="cta_banner" title="CTA Banner" description="Call-to-action section with feature cards" fields={[{ key: 'badge', label: 'Badge Text', type: 'text' }, { key: 'headline', label: 'Headline', type: 'text' }, { key: 'highlight', label: 'Highlighted Word(s)', type: 'text', placeholder: 'Part of headline to highlight in yellow' }, { key: 'subtitle', label: 'Subtitle', type: 'textarea' }]} listKey="features" listFields={[{ key: 'title', label: 'Title', type: 'text' }, { key: 'desc', label: 'Description', type: 'textarea' }, { key: 'icon', label: 'Icon', type: 'icon', iconSet: ['Shield', 'Clock', 'HeartHandshake'] }]} />;
     if (activeSection === 'trust_band') return <SectionEditor sectionKey="trust_band" title="Trust Band" description="Trust badges (NGO registration, security, transparency)" fields={[]} listKey="items" listFields={[{ key: 'title', label: 'Title', type: 'text' }, { key: 'desc', label: 'Description', type: 'textarea' }, { key: 'icon', label: 'Icon', type: 'icon', iconSet: ['ShieldCheck', 'FileText', 'Lock', 'BarChart3'] }, { key: 'link', label: 'Link URL (optional)', type: 'text' }]} />;
-    if (activeSection === 'analytics_section') return <SectionEditor sectionKey="analytics" title="Analytics Infographic" description="Chart data, donut value, sidebar stats, and monthly bars" fields={[{ key: 'section_badge', label: 'Badge Text', type: 'text' }, { key: 'section_title', label: 'Title', type: 'text' }, { key: 'section_subtitle', label: 'Subtitle', type: 'textarea' }, { key: 'donut_value', label: 'Donut % Value', type: 'number' }, { key: 'donut_label', label: 'Donut Label', type: 'text' }, { key: 'donut_desc', label: 'Donut Description', type: 'textarea' }]} listKey="chart_data" listFields={[{ key: 'month', label: 'Month (e.g. Jan)', type: 'text' }, { key: 'medical', label: 'Medical Value', type: 'number' }, { key: 'education', label: 'Education Value', type: 'number' }]} />;
+    if (activeSection === 'analytics_section') return <SectionEditor sectionKey="analytics" title="Analytics Infographic" description="Chart data, donut value, sidebar stats, and monthly bars" fields={[{ key: 'section_badge', label: 'Badge Text', type: 'text' }, { key: 'section_title', label: 'Title', type: 'text' }, { key: 'section_subtitle', label: 'Subtitle', type: 'textarea' }, { key: 'chart_title', label: 'Chart Title', type: 'text' }, { key: 'donut_value', label: 'Donut % Value', type: 'number' }, { key: 'donut_label', label: 'Donut Label', type: 'text' }, { key: 'donut_desc', label: 'Donut Description', type: 'textarea' }]} listKey="chart_data" listFields={[{ key: 'month', label: 'Month (e.g. Jan)', type: 'text' }, { key: 'medical', label: 'Medical Value', type: 'number' }, { key: 'education', label: 'Education Value', type: 'number' }]} />;
     if (activeSection === 'analytics_sidebar') return <SectionEditor sectionKey="analytics" title="Analytics — Sidebar Stats" description="The four stat cards next to the chart (uses same record as Analytics)" fields={[]} listKey="sidebar_stats" listFields={[{ key: 'label', label: 'Label', type: 'text' }, { key: 'value', label: 'Value', type: 'number' }, { key: 'icon', label: 'Icon', type: 'icon', iconSet: ['Heart', 'GraduationCap', 'Users', 'TrendingUp'] }, { key: 'color', label: 'Color CSS', type: 'text', placeholder: 'var(--teal)' }]} />;
     if (activeSection === 'hero') return <SectionEditor
       sectionKey="brand"
@@ -1506,7 +1507,7 @@ const AdminDashboard = () => {
     if (activeSection === 'about_values') return <SectionEditor sectionKey="about_values" title="About — Core Values" description="Three value cards with icon, title, description" fields={[]} listKey="items" listFields={[{ key: 'icon', label: 'Icon', type: 'icon', iconSet: ['Heart', 'Target', 'Eye'] }, { key: 'title', label: 'Title', type: 'text' }, { key: 'desc', label: 'Description', type: 'textarea' }]} />;
     if (activeSection === 'about_counters') return <SectionEditor sectionKey="about_counters" title="About — Counter Band" description="Big numbers band on the About page" fields={[]} listKey="items" listFields={[{ key: 'value', label: 'Value (e.g. 2,400+)', type: 'text' }, { key: 'label', label: 'Label', type: 'text' }]} />;
     if (activeSection === 'about_timeline') return <SectionEditor sectionKey="about_timeline" title="About — Journey Timeline" description="Year-by-year milestones" fields={[]} listKey="items" listFields={[{ key: 'year', label: 'Year', type: 'text' }, { key: 'event', label: 'Event Description', type: 'textarea' }]} />;
-    if (activeSection === 'about_docs') return <SectionEditor sectionKey="about_docs" title="About — Legal Documents" description="Compliance & transparency document tiles" fields={[]} listKey="items" listFields={[{ key: 'icon', label: 'Icon', type: 'icon', iconSet: ['Building2', 'FileCheck', 'Award', 'Globe'] }, { key: 'title', label: 'Title', type: 'text' }, { key: 'detail', label: 'Detail', type: 'text' }, { key: 'sub', label: 'Sub-text', type: 'text' }]} />;
+    if (activeSection === 'about_docs') return <SectionEditor sectionKey="about_docs" title="About — Legal Documents" description="Compliance & transparency document tiles" fields={[]} listKey="items" listFields={[{ key: 'icon', label: 'Icon', type: 'icon', iconSet: ['Building2', 'FileCheck', 'Award', 'Globe'] }, { key: 'title', label: 'Title', type: 'text' }, { key: 'detail', label: 'Detail', type: 'text' }, { key: 'sub', label: 'Sub-text', type: 'text' }, { key: 'url', label: 'Document Link (optional)', type: 'text' }]} />;
     if (activeSection === 'about_cta') return <SectionEditor sectionKey="about_cta" title="About — Final CTA" description="Closing call-to-action band on the About page" fields={[{ key: 'heading', label: 'Heading', type: 'text' }, { key: 'subtitle', label: 'Subtitle', type: 'textarea' }, { key: 'primary_label', label: 'Primary Button Label', type: 'text' }, { key: 'primary_link', label: 'Primary Button Link', type: 'text' }, { key: 'secondary_label', label: 'Secondary Button Label', type: 'text' }, { key: 'secondary_link', label: 'Secondary Button Link', type: 'text' }]} />;
     if (activeSection === 'updates_page') return <SectionEditor
       sectionKey="updates_page"
@@ -1525,9 +1526,9 @@ const AdminDashboard = () => {
       listKey="email_perks"
       listFields={[{ key: 'value', label: 'Email Perk Bullet', type: 'text' }]}
     />;
-    if (activeSection === 'donate_medical') return <SectionEditor sectionKey="donate_medical" title="Donate — Medical Tiers" description="The preset amounts on /donate/medical. The ₹ label is generated from the number, so only type the amount and what it funds. Leave the list empty to fall back to the built-in tiers." fields={[]} listKey="tiers" listFields={[{ key: 'value', label: 'Amount (₹, numbers only)', type: 'number' }, { key: 'impact', label: 'What it funds (shown under the amount)', type: 'textarea' }]} />;
-    if (activeSection === 'donate_education') return <SectionEditor sectionKey="donate_education" title="Donate — Education Tiers" description="The preset amounts on /donate/education. The ₹ label is generated from the number, so only type the amount and what it funds. Leave the list empty to fall back to the built-in tiers." fields={[]} listKey="tiers" listFields={[{ key: 'value', label: 'Amount (₹, numbers only)', type: 'number' }, { key: 'impact', label: 'What it funds (shown under the amount)', type: 'textarea' }]} />;
-    if (activeSection === 'medical_page') return <SectionEditor sectionKey="medical_page" title="Medical Aid Page" description="Intro, benefit cards, helpline, and 'what we cover' list" fields={[{ key: 'intro', label: 'Intro Paragraph', type: 'textarea' }, { key: 'cta_label', label: 'Donate Button Label', type: 'text' }, { key: 'apply_label', label: 'Apply Section Label', type: 'text' }, { key: 'apply_heading', label: 'Apply Heading', type: 'text' }, { key: 'apply_body', label: 'Apply Body', type: 'textarea' }, { key: 'helpline_phone', label: 'Helpline Phone (e.g. +919876543210)', type: 'text' }, { key: 'covers_heading', label: '"What we cover" Heading', type: 'text' }, { key: 'covers', label: 'What We Cover (items)', type: 'string-list' }]} listKey="benefits" listFields={[{ key: 'icon', label: 'Icon', type: 'icon', iconSet: ['Stethoscope', 'Pill', 'Users', 'Heart'] }, { key: 'title', label: 'Title', type: 'text' }, { key: 'desc', label: 'Description', type: 'textarea' }]} />;
+    if (activeSection === 'donate_medical') return <SectionEditor sectionKey="donate_medical" title="Donate — Medical Tiers" description="The preset amounts on /donate/medical. The ₹ label is generated from the number, so only type the amount and what it funds. Leave the list empty to fall back to the built-in tiers." fields={[{ key: 'safety_heading', label: 'Side panel — Heading', type: 'text' }, { key: 'safety_points', label: 'Side panel — Points (press Enter to add)', type: 'string-list' }, { key: 'campaign_name', label: 'Campaign — Name (leave empty for no campaign)', type: 'text' }, { key: 'campaign_goal', label: 'Campaign — Goal (₹)', type: 'number' }, { key: 'campaign_raised', label: 'Campaign — Raised So Far (₹)', type: 'number' }, { key: 'campaign_deadline', label: 'Campaign — Last Day (YYYY-MM-DD, optional)', type: 'text' }]} listKey="tiers" listFields={[{ key: 'value', label: 'Amount (₹, numbers only)', type: 'number' }, { key: 'impact', label: 'What it funds (shown under the amount)', type: 'textarea' }]} />;
+    if (activeSection === 'donate_education') return <SectionEditor sectionKey="donate_education" title="Donate — Education Tiers" description="The preset amounts on /donate/education. The ₹ label is generated from the number, so only type the amount and what it funds. Leave the list empty to fall back to the built-in tiers." fields={[{ key: 'safety_heading', label: 'Side panel — Heading', type: 'text' }, { key: 'safety_points', label: 'Side panel — Points (press Enter to add)', type: 'string-list' }, { key: 'campaign_name', label: 'Campaign — Name (leave empty for no campaign)', type: 'text' }, { key: 'campaign_goal', label: 'Campaign — Goal (₹)', type: 'number' }, { key: 'campaign_raised', label: 'Campaign — Raised So Far (₹)', type: 'number' }, { key: 'campaign_deadline', label: 'Campaign — Last Day (YYYY-MM-DD, optional)', type: 'text' }]} listKey="tiers" listFields={[{ key: 'value', label: 'Amount (₹, numbers only)', type: 'number' }, { key: 'impact', label: 'What it funds (shown under the amount)', type: 'textarea' }]} />;
+    if (activeSection === 'medical_page') return <SectionEditor sectionKey="medical_page" title="Medical Aid Page" description="Intro, benefit cards, helpline, and 'what we cover' list" fields={[{ key: 'intro', label: 'Intro Paragraph', type: 'textarea' }, { key: 'cta_label', label: 'Donate Button Label', type: 'text' }, { key: 'apply_label', label: 'Apply Section Label', type: 'text' }, { key: 'apply_heading', label: 'Apply Heading', type: 'text' }, { key: 'apply_body', label: 'Apply Body', type: 'textarea' }, { key: 'helpline_phone', label: 'Helpline Phone (empty = the one in Site Settings)', type: 'text' }, { key: 'covers_heading', label: '"What we cover" Heading', type: 'text' }, { key: 'covers', label: 'What We Cover (items)', type: 'string-list' }]} listKey="benefits" listFields={[{ key: 'icon', label: 'Icon', type: 'icon', iconSet: ['Stethoscope', 'Pill', 'Users', 'Heart'] }, { key: 'title', label: 'Title', type: 'text' }, { key: 'desc', label: 'Description', type: 'textarea' }]} />;
     if (activeSection === 'education_page') return <SectionEditor sectionKey="education_page" title="Education Support Page" description="Intro, benefit cards, helpline, and 'what we cover' list" fields={[{ key: 'intro', label: 'Intro Paragraph', type: 'textarea' }, { key: 'cta_label', label: 'Donate Button Label', type: 'text' }, { key: 'apply_label', label: 'Apply Section Label', type: 'text' }, { key: 'apply_heading', label: 'Apply Heading', type: 'text' }, { key: 'apply_body', label: 'Apply Body', type: 'textarea' }, { key: 'helpline_phone', label: 'Helpline Phone', type: 'text' }, { key: 'covers_heading', label: '"What we cover" Heading', type: 'text' }, { key: 'covers', label: 'What We Cover (items)', type: 'string-list' }]} listKey="benefits" listFields={[{ key: 'icon', label: 'Icon', type: 'icon', iconSet: ['GraduationCap', 'Library', 'BookOpen', 'Monitor'] }, { key: 'title', label: 'Title', type: 'text' }, { key: 'desc', label: 'Description', type: 'textarea' }]} />;
     if (activeSection === 'donor_wall') return <SectionEditor
       sectionKey="donor_wall"
@@ -1596,6 +1597,11 @@ const AdminDashboard = () => {
         { key: 'num', label: 'Number (e.g. 847)', type: 'text' },
         { key: 'desc', label: 'Description', type: 'text' },
       ]}
+      extraLists={[
+        { listKey: 'education_rows', label: 'Education — Figures', listFields: [{ key: 'num', label: 'Number (e.g. 124)', type: 'text' }, { key: 'desc', label: 'Description', type: 'text' }] },
+        { listKey: 'finances_rows', label: 'Finances — Breakdown', listFields: [{ key: 'label', label: 'Label', type: 'text' }, { key: 'pct', label: 'Percent', type: 'number' }, { key: 'amount', label: 'Amount (e.g. ₹5.8L)', type: 'text' }] },
+        { listKey: 'reach_cities', label: 'Reach — Places on the Map', listFields: [{ key: 'city', label: 'Place', type: 'text' }, { key: 'count', label: 'Count', type: 'text' }, { key: 'x', label: 'Across (0–100)', type: 'number' }, { key: 'y', label: 'Down (0–100)', type: 'number' }, { key: 'size', label: 'Dot Size (8–16)', type: 'number' }] },
+      ]}
     />;
     if (activeSection === 'footer') return <SectionEditor sectionKey="footer" title="Footer Content" description="Brand tagline, newsletter copy, link columns, impact snapshot, and legal links. Social URLs + contact info live in Site Settings." fields={[{ key: 'brand_tagline', label: 'Brand Tagline (under logo)', type: 'textarea' }, { key: 'newsletter_heading', label: 'Newsletter Heading', type: 'text' }, { key: 'newsletter_subtitle', label: 'Newsletter Subtitle', type: 'text' }, { key: 'copyright_suffix', label: 'Copyright Suffix (e.g. "Built with")', type: 'text' }]} listKey="impact_stats" listFields={[{ key: 'value', label: 'Value (e.g. 2,400+)', type: 'text' }, { key: 'label', label: 'Label', type: 'text' }]} />;
     if (activeSection === 'contact_page') return <SectionEditor
@@ -1619,9 +1625,9 @@ const AdminDashboard = () => {
         { key: 'faq_heading', label: 'FAQ Section Heading', type: 'text' },
         { key: 'subjects', label: 'Subject Options (press Enter to add)', type: 'string-list' },
         { key: 'info_heading', label: 'Info Card Heading', type: 'text' },
-        { key: 'info_address', label: 'Address', type: 'text' },
-        { key: 'info_phone', label: 'Phone', type: 'text' },
-        { key: 'info_email', label: 'Email', type: 'text' },
+        { key: 'info_address', label: 'Address (empty = the one in Site Settings)', type: 'text' },
+        { key: 'info_phone', label: 'Phone (empty = the one in Site Settings)', type: 'text' },
+        { key: 'info_email', label: 'Email (empty = the one in Site Settings)', type: 'text' },
         { key: 'info_hours', label: 'Office Hours', type: 'text' },
         { key: 'volunteer_label', label: 'Volunteer Eyebrow', type: 'text' },
         { key: 'volunteer_heading', label: 'Volunteer Heading', type: 'text' },
@@ -1647,7 +1653,7 @@ const AdminDashboard = () => {
     if (activeSection === 'transparency_page') return <SectionEditor
       sectionKey="transparency_page"
       title="Transparency Page"
-      description="Hero copy and allocation section copy."
+      description="Page text, figures, quarterly accounts and registrations. A section with an empty list is hidden on the site."
       fields={[
         { key: 'hero_label', label: 'Hero Eyebrow Label', type: 'text' },
         { key: 'hero_title', label: 'Hero Title', type: 'text' },
@@ -1655,8 +1661,38 @@ const AdminDashboard = () => {
         { key: 'allocation_label', label: 'Allocation — Eyebrow', type: 'text' },
         { key: 'allocation_heading', label: 'Allocation — Heading', type: 'text' },
         { key: 'allocation_intro', label: 'Allocation — Intro Paragraph', type: 'textarea' },
-        { key: 'programme_caption', label: 'Programme Spend Caption', type: 'text' },
+        { key: 'quarters_heading', label: 'Income and Spending — Heading', type: 'text' },
+        { key: 'quarters_note', label: 'Income and Spending — Note', type: 'textarea' },
+        { key: 'gateways_heading', label: 'Causes — Heading', type: 'text' },
+        { key: 'gateways_intro', label: 'Causes — Intro', type: 'textarea' },
+        { key: 'compliance_heading', label: 'Registrations — Heading', type: 'text' },
+        { key: 'compliance_intro', label: 'Registrations — Intro', type: 'textarea' },
       ]}
+      extraLists={[
+        { listKey: 'headline', label: 'Headline Figures', listFields: [{ key: 'value', label: 'Value (e.g. ₹19.5L)', type: 'text' }, { key: 'label', label: 'Label', type: 'text' }, { key: 'sub', label: 'Sub-text', type: 'text' }] },
+        { listKey: 'allocation', label: 'Allocation — Shares', listFields: [{ key: 'label', label: 'Label', type: 'text' }, { key: 'pct', label: 'Percent', type: 'number' }, { key: 'desc', label: 'Description', type: 'textarea' }, { key: 'color', label: 'Accent Color (var(--teal), var(--purple), var(--beige), var(--yellow))', type: 'text' }] },
+        { listKey: 'quarters', label: 'Income and Spending — Quarters', listFields: [{ key: 'q', label: 'Quarter (e.g. Q1 2026)', type: 'text' }, { key: 'income', label: 'Income (₹)', type: 'number' }, { key: 'expenditure', label: 'Expenditure (₹)', type: 'number' }, { key: 'surplus', label: 'Surplus (₹)', type: 'number' }, { key: 'pct', label: 'Percent to Programmes', type: 'number' }] },
+        { listKey: 'gateways', label: 'Causes', listFields: [{ key: 'title', label: 'Title', type: 'text' }, { key: 'desc', label: 'Description', type: 'textarea' }, { key: 'badge', label: 'Badge', type: 'text' }, { key: 'color', label: 'Accent Color (var(--teal), var(--purple), var(--beige), var(--yellow))', type: 'text' }] },
+        { listKey: 'compliance', label: 'Registrations and Audits', listFields: [{ key: 'icon', label: 'Icon', type: 'icon', iconSet: ['FileCheck', 'Award', 'Globe', 'Shield'] }, { key: 'title', label: 'Title', type: 'text' }, { key: 'desc', label: 'Description', type: 'textarea' }] },
+      ]}
+    />;
+    if (activeSection === 'csr_page') return <SectionEditor
+      sectionKey="csr_page"
+      title="CSR Partnership Page"
+      description="Page title, focus areas, form choices and the message shown after a proposal is sent."
+      fields={[
+        { key: 'hero_label', label: 'Hero Eyebrow Label', type: 'text' },
+        { key: 'hero_title', label: 'Hero Title', type: 'text' },
+        { key: 'hero_subtitle', label: 'Hero Subtitle', type: 'textarea' },
+        { key: 'badges', label: 'Badges (only what you can prove, e.g. a registration)', type: 'string-list' },
+        { key: 'industries', label: 'Form — Industries', type: 'string-list' },
+        { key: 'budgets', label: 'Form — Budget Ranges', type: 'string-list' },
+        { key: 'timelines', label: 'Form — Timelines', type: 'string-list' },
+        { key: 'success_heading', label: 'Sent — Heading', type: 'text' },
+        { key: 'success_text', label: 'Sent — Message', type: 'textarea' },
+      ]}
+      listKey="areas"
+      listFields={[{ key: 'icon', label: 'Icon', type: 'icon', iconSet: ['Heart', 'BookOpen', 'Users', 'Building'] }, { key: 'title', label: 'Title', type: 'text' }, { key: 'desc', label: 'Description', type: 'textarea' }, { key: 'color', label: 'Accent Color (var(--teal), var(--purple), var(--beige), var(--yellow))', type: 'text' }]}
     />;
     if (activeSection === 'cms_audit') return <CMSAuditPanel />;
     return null;
