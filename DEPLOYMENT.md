@@ -79,19 +79,16 @@ do these steps once, in this order.
    | `STRIPE_SANDBOX_API_KEY`, `STRIPE_LIVE_API_KEY` | Stripe secret keys |
    | `PAYMENTS_SANDBOX_WEBHOOK_SECRET`, `PAYMENTS_LIVE_WEBHOOK_SECRET` | From step 5 |
 
-3. **Deploy all edge functions:**
+3. **Edge functions.** Already deployed (see below). After changing one, redeploy it:
 
    ```bash
    bunx supabase login
    bunx supabase functions deploy --project-ref bvdhqgaupyuqqsuxbtph
    ```
 
-4. **Then run the migrations** (after step 3, never before):
-
-   ```bash
-   bunx supabase link --project-ref bvdhqgaupyuqqsuxbtph
-   bunx supabase db push
-   ```
+4. **Database changes.** Already applied (see below). Do not run `supabase db push`
+   on this project: its schema was created in one step, so its migration history does
+   not match the files here. Run a new migration file in the SQL editor instead.
 
 5. **Stripe webhook.** Endpoint
    `https://bvdhqgaupyuqqsuxbtph.supabase.co/functions/v1/payments-webhook`
@@ -112,6 +109,8 @@ does not store them yet.
 
 ### Already applied to Supabase (project `bvdhqgaupyuqqsuxbtph`)
 
+- All seven edge functions, as in this repository (1 January 2027).
+- `lock_down_public_writes`: visitors can no longer write to the tables directly.
 - The `monthly_donations` migration: `frequency`, `stripe_subscription_id`,
   `stripe_invoice_id`, `subscription_status` and `parent_donation_id` on
   `donations`, plus a donor-wall function that shows a monthly donor once.

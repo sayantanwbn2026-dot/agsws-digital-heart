@@ -63,7 +63,7 @@ function donationReceiptHTML(d: any) {
               <tr><td style="color:#64748b;padding:6px 0">Cause</td><td style="text-align:right;font-weight:600">${causeLabel}</td></tr>
               <tr><td style="color:#64748b;padding:6px 0">Frequency</td><td style="text-align:right;font-weight:600">${isMonthly ? 'Monthly' : 'One-time'}</td></tr>
               <tr><td style="color:#64748b;padding:6px 0">Payment ID</td><td style="text-align:right;font-family:monospace;font-size:12px">${d.stripe_payment_intent || d.stripe_invoice_id || d.stripe_session_id || '—'}</td></tr>
-              <tr><td style="color:#64748b;padding:6px 0">Date</td><td style="text-align:right">${new Date(d.created_at || Date.now()).toLocaleDateString('en-IN', { day: '2-digit', month: 'long', year: 'numeric' })}</td></tr>
+              <tr><td style="color:#64748b;padding:6px 0">Date</td><td style="text-align:right">${new Date(d.created_at || Date.now()).toLocaleDateString('en-IN', { day: '2-digit', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' })}</td></tr>
             </table>
           </div>
           ${isMonthly ? `<p style="color:#475569;font-size:14px;line-height:1.6;margin:0 0 12px"><strong>This is a monthly donation.</strong> ${fmtINR(d.amount_cents)} will be charged on the same date each month. To change or stop it at any time, <a href="${SITE_URL}/contact" style="color:${TEAL}">contact us</a>.</p>` : ''}
@@ -158,7 +158,7 @@ function eventConfirmationHTML(d: any) {
   const headerBg = isWait ? `linear-gradient(135deg,${YELLOW},#D89F04)` : `linear-gradient(135deg,${TEAL},#176B75)`
   const headerColor = isWait ? '#1a1a1a' : '#fff'
   const headerLabel = isWait ? 'You\'re on the waitlist' : 'Registration Confirmed'
-  const dateLine = d.event_date ? new Date(d.event_date).toLocaleString('en-IN', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'
+  const dateLine = d.event_date ? new Date(d.event_date).toLocaleString('en-IN', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }) : '—'
   return `
     <div style="font-family:-apple-system,Segoe UI,Arial,sans-serif;background:#F7F5F2;padding:32px 0">
       <div style="max-width:560px;margin:0 auto;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.06)">
