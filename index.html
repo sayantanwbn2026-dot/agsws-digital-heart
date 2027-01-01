@@ -14,12 +14,9 @@
     <link rel="canonical" href="https://agsws.org/" />
     <meta property="og:url" content="https://agsws.org/" />
     <meta name="robots" content="index, follow" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- Loaded here rather than via @import in the CSS bundle: an @import is only
-         discovered after the whole stylesheet downloads, adding two sequential
-         round-trips before any text can render. -->
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Marcellus&display=swap" />
+    <link rel="preload" href="/src/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/src/assets/fonts/marcellus-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preconnect" href="%VITE_SUPABASE_URL%" crossorigin />
 
     <meta name="twitter:card" content="summary_large_image" />
 
@@ -44,7 +41,7 @@
         "name": "AGSWS — Social Welfare Society",
         "url": "https://agsws.org/",
         "logo": "https://agsws.org/favicon.ico",
-        "description": "AGSWS is a Kolkata-based NGO providing medical aid, education support, and GoldenAge elderly care for families across West Bengal.",
+        "description": "AGSWS is a Kolkata-based NGO providing medical aid and education support for families across West Bengal.",
         "areaServed": "Kolkata, West Bengal, India",
         "foundingDate": "2016"
       },
@@ -63,10 +60,16 @@
     ]
   }
   </script>
+  <style>
+    .boot { position: fixed; top: 50%; left: 50%; width: 120px; height: 120px; margin: -60px; border-radius: 50%; background: radial-gradient(closest-side, #fff 6%, rgba(255, 226, 120, .9) 20%, rgba(242, 183, 5, .35) 45%, transparent); animation: boot 1.6s ease-in-out infinite alternate; }
+    @keyframes boot { from { opacity: .35; transform: scale(.6); } to { opacity: 1; transform: scale(1); } }
+    @media (prefers-reduced-motion: reduce) { .boot { animation: none; } }
+  </style>
 </head>
 
   <body>
-    <div id="root"></div>
+    <!-- Shown until the app starts: a point of light, which the home hero picks up. -->
+    <div id="root"><div class="boot"></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

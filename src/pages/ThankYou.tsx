@@ -132,7 +132,7 @@ const ThankYou = () => {
 
       <style>{`
         @media print {
-          nav, footer, .sticky, button, a, [class*="MobileBottomNav"], [class*="StickyDonation"], [class*="BackToTop"], [class*="CookieConsent"], [class*="LiveTicker"] { display: none !important; }
+          nav, footer, .sticky, button, a, [class*="MobileBottomNav"], [class*="StickyDonation"], [class*="BackToTop"], [class*="CookieConsent"] { display: none !important; }
           main { min-height: auto !important; }
           @page { size: A5; margin: 20mm; }
         }

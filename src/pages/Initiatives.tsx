@@ -43,10 +43,12 @@ const gradients = [
 ];
 
 const Initiatives = () => {
-  useSEO("Initiatives", "Explore AGSWS initiatives: Medical Aid, Education Support, and Parent Registration.");
   const { openOverlay } = useDonateOverlay();
   const { data: cmsInitiatives } = useCMSList<any>('cms_initiatives', [], { orderBy: { column: 'sort_order', ascending: true } });
   const goldenAgeEnabled = useGoldenAgeEnabled();
+  useSEO("Initiatives", goldenAgeEnabled
+    ? "Explore AGSWS initiatives: Medical Aid, Education Support, and GoldenAge Care."
+    : "Explore AGSWS initiatives: Medical Aid and Education Support.");
 
   const initiatives = useMemo(() => {
     if (cmsInitiatives.length > 0) {

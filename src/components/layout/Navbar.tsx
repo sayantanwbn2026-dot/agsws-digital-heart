@@ -6,7 +6,7 @@ import { ChevronDown, Search, Heart, BookOpen, Handshake, Award } from "lucide-r
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useDonateOverlay } from "@/contexts/DonateOverlayContext";
 import { useCMSData } from "@/hooks/useCMSData";
-import { openCommandPalette } from "@/components/ui/CommandPalette";
+import { openCommandPalette } from "@/lib/command-palette";
 import Magnetic from "@/components/ui/Magnetic";
 import BrandEmblem from "@/components/brand/BrandEmblem";
 import { useBrand } from "@/hooks/useBrand";
@@ -75,7 +75,7 @@ const Navbar = () => {
     { label: "Gallery", path: "/gallery" },
     { label: t("nav.blog") || "Blog", path: "/blog" },
     // GoldenAge Care only appears while the programme is switched on in
-    // Admin → Feature Toggles.
+    // Admin → GoldenAge Care On / Off.
     ...(goldenAgeEnabled ? [{ label: t("nav.register") || "GoldenAge Care", path: "/register-parent" }] : []),
     { label: t("nav.contact") || "Contact", path: "/contact" },
   ];

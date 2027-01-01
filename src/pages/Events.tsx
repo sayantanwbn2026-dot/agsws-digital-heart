@@ -1,8 +1,9 @@
 import { useState, useMemo, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useSEO } from "@/hooks/useSEO";
-import { events as fallbackEvents, eventTypeLabels, eventTypeColors, type AGSWSEvent } from "@/data/events";
+import { events as builtInEvents, eventTypeLabels, eventTypeColors, type AGSWSEvent } from "@/data/events";
 import { useCMSList } from "@/hooks/useCMSList";
+import { useVisibleContent } from "@/hooks/useFeatureFlags";
 import PageHero from "@/components/layout/PageHero";
 import ModalPortal from "@/components/ui/ModalPortal";
 import { motion, AnimatePresence } from "framer-motion";
@@ -156,6 +157,7 @@ const MiniCalendar = ({ month, year, events: evts, onChangeMonth }: {
 };
 
 const Events = () => {
+  const fallbackEvents = useVisibleContent(builtInEvents);
   useSEO("Events & Campaigns", "Medical camps, school programmes, and community drives in Kolkata by AGSWS.");
   // Pull events ordered by event_date descending (newest first). Past vs upcoming
   // is then derived from the date locally so the same query feeds both sections.
@@ -194,7 +196,7 @@ const Events = () => {
       registered: 0,
       isPast: e.event_date ? new Date(e.event_date) < new Date() : false,
     }));
-  }, [cmsEvents, eventsLoading]);
+  }, [cmsEvents, eventsLoading, fallbackEvents]);
 
   const [filter, setFilter] = useState<string>("all");
   const [selectedEvent, setSelectedEvent] = useState<AGSWSEvent | null>(null);

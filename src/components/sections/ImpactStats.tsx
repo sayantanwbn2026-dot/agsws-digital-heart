@@ -1,7 +1,7 @@
 import CountUp from "react-countup";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { stats as staticStats } from "@/data/stats";
-import { useRef, useState, useEffect } from "react";
+import { useRef } from "react";
 import { useCMSList } from "@/hooks/useCMSList";
 
 const ImpactStats = () => {
@@ -32,19 +32,6 @@ const ImpactStats = () => {
     };
   }) : staticStats;
 
-  const [increments, setIncrements] = useState<number[]>(new Array(stats.length).fill(0));
-  const [flashIndex, setFlashIndex] = useState<number | null>(null);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      const idx = Math.floor(Math.random() * stats.length);
-      setIncrements(prev => { const n = [...prev]; n[idx] += 1; return n; });
-      setFlashIndex(idx);
-      setTimeout(() => setFlashIndex(null), 600);
-    }, 8000 + Math.random() * 4000);
-    return () => clearInterval(interval);
-  }, []);
-
   return (
     <section ref={sectionRef} className="relative bg-[hsl(var(--card))] section-sm border-y border-[hsl(var(--border))] overflow-hidden">
       <motion.div style={{ y: bgY }} className="absolute inset-0 pointer-events-none">
@@ -68,16 +55,14 @@ const ImpactStats = () => {
                 "lg:[&:not(:nth-child(5n))]:border-r lg:[&:nth-child(5n)]:border-r-0",
               ].join(" ")}
             >
-              <motion.div
-                animate={flashIndex === i ? { scale: [1, 1.08, 1] } : {}}
-                transition={{ duration: 0.4 }}
+              <div
                 className="text-[clamp(32px,4vw,48px)] font-[800] text-[hsl(var(--primary))] tracking-[-0.03em] leading-none"
                 style={{ fontVariantNumeric: "tabular-nums" }}
               >
                 {stat.prefix || ""}
-                {inView ? <CountUp end={stat.targetValue + increments[i]} duration={2.5} delay={i * 0.15} /> : "0"}
+                {inView ? <CountUp end={stat.targetValue} duration={2.5} delay={i * 0.15} /> : "0"}
                 {stat.suffix}
-              </motion.div>
+              </div>
               <p className="text-[10px] font-semibold text-[hsl(var(--muted-foreground))] uppercase tracking-[0.1em] mt-2">
                 {stat.label}
               </p>

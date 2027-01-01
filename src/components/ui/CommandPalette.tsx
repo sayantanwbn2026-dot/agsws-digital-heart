@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useDonateOverlay } from "@/contexts/DonateOverlayContext";
 import { prefetchRoute } from "@/lib/route-prefetch";
+import { OPEN_COMMAND_PALETTE } from "@/lib/command-palette";
 
 /**
  * Global ⌘K palette. Opens on Cmd/Ctrl+K, on "/" when nothing else is focused,
@@ -17,11 +18,6 @@ import { prefetchRoute } from "@/lib/route-prefetch";
  * Kept event-driven rather than context-based so callers (navbar, footer,
  * bottom nav) can trigger it without threading a provider through the tree.
  */
-export const OPEN_COMMAND_PALETTE = "agsws:open-command-palette";
-
-export const openCommandPalette = () =>
-  window.dispatchEvent(new Event(OPEN_COMMAND_PALETTE));
-
 type Item = {
   id: string;
   label: string;
@@ -34,8 +30,8 @@ type Item = {
   accent?: boolean;
 };
 
-export default function CommandPalette() {
-  const [open, setOpen] = useState(false);
+export default function CommandPalette({ defaultOpen = false }: { defaultOpen?: boolean }) {
+  const [open, setOpen] = useState(defaultOpen);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const goldenAgeEnabled = useGoldenAgeEnabled();

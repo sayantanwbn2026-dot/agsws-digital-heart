@@ -5,6 +5,7 @@ import { useSearch } from "@/hooks/useSearch";
 import FadeInUp from "@/components/ui/FadeInUp";
 import { Search as SearchIcon, ArrowRight, Sparkles } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useGoldenAgeEnabled } from "@/hooks/useFeatureFlags";
 import PageHero from "@/components/layout/PageHero";
 
 const highlightMatch = (text: string, query: string) => {
@@ -23,7 +24,7 @@ const SearchPage = () => {
   const results = useSearch(query);
   useSEO(`Search: ${query || "..."}`, "Search AGSWS stories, events, FAQs, and resources.");
 
-  const suggestions = ["medical", "education", "elderly", "Kolkata", "donate", "parent registration"];
+  const suggestions = ["medical", "education", "elderly", "Kolkata", "donate", ...(useGoldenAgeEnabled() ? ["parent registration"] : [])];
 
   return (
     <main id="main-content">

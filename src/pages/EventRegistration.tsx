@@ -2,8 +2,9 @@ import { useSearchParams, Link } from "react-router-dom";
 import { useSEO } from "@/hooks/useSEO";
 import { motion } from "framer-motion";
 import { Calendar, MapPin, Clock, Check, ArrowLeft, Share2, Download } from "lucide-react";
-import { events as fallbackEvents, type AGSWSEvent } from "@/data/events";
+import { events as builtInEvents, type AGSWSEvent } from "@/data/events";
 import { useCMSList } from "@/hooks/useCMSList";
+import { useVisibleContent } from "@/hooks/useFeatureFlags";
 import { PremiumInput, PremiumSelect, PremiumCard, PremiumButton } from "@/components/ui/PremiumFormElements";
 import { useMemo, useState } from "react";
 import FadeInUp from "@/components/ui/FadeInUp";
@@ -12,6 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { isValidEmail, normalizeEmail, isValidIndianPhone } from "@/lib/validation";
 
 const EventRegistration = () => {
+  const fallbackEvents = useVisibleContent(builtInEvents);
   const [params] = useSearchParams();
   const eventId = params.get("event") || "";
   const { data: cmsEvents } = useCMSList<any>("cms_events", [], { orderBy: { column: "event_date", ascending: false } });
@@ -36,7 +38,7 @@ const EventRegistration = () => {
     }
     // Fallback: match by id OR by slugified title for legacy links
     return fallbackEvents.find(e => e.id === eventId || e.title.toLowerCase().replace(/\s+/g, "-") === eventId);
-  }, [cmsEvents, eventId]);
+  }, [cmsEvents, eventId, fallbackEvents]);
 
   const [registered, setRegistered] = useState(false);
   const [waitlisted, setWaitlisted] = useState(false);

@@ -9,7 +9,10 @@
   --room: calc(100svh - var(--top) - var(--bottom));
   --e: min(calc(var(--room) * 0.545), 84vw, 620px);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --settle: cubic-bezier(0.3, 1.35, 0.5, 1);
+  --sine: cubic-bezier(0.37, 0, 0.63, 1);
+  /* Real spring curves where supported; a plain overshoot elsewhere. */
+  --pop: cubic-bezier(0.3, 1.45, 0.5, 1);
+  --soft: cubic-bezier(0.22, 1.1, 0.36, 1);
 
   position: relative;
   display: flex;
@@ -25,6 +28,12 @@
 @media (min-width: 1024px) {
   .hero { --bottom: 56px; --e: min(calc(var(--room) * 0.62), 700px); }
 }
+@supports (transition-timing-function: linear(0, 1)) {
+  .hero {
+    --pop: linear(0, 0.047, 0.164, 0.321, 0.493, 0.661, 0.811, 0.934, 1.028, 1.093, 1.131, 1.147, 1.145, 1.131, 1.109, 1.084, 1.059, 1.036, 1.016, 1, 0.989, 0.982, 0.979, 0.978, 0.98, 0.983, 0.986, 0.99, 0.994, 0.997, 0.999, 1.001, 1.002, 1.003, 1);
+    --soft: linear(0, 0.028, 0.098, 0.194, 0.303, 0.415, 0.524, 0.625, 0.715, 0.793, 0.858, 0.911, 0.952, 0.983, 1.006, 1.022, 1.032, 1.037, 1.038, 1.038, 1.035, 1.031, 1.027, 1.023, 1.019, 1.015, 1.011, 1.008, 1.006, 1.004, 1.002, 1.001, 1, 0.999, 1);
+  }
+}
 
 .hero-stage {
   position: relative;
@@ -33,76 +42,149 @@
   height: calc(var(--e) * 1.6);
   /* The title sits inside the lower rings, where they have faded out. */
   margin-bottom: calc(var(--e) * -0.21);
+  perspective: 1400px;
+  -webkit-tap-highlight-color: transparent;
 }
-.hero-glow,
-.hero-rings { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hero-tilt, .hero-layer, .hero-emblem svg, .hero-cradle,
+.hero-glow, .hero-rings, .hero-pulse, .hero-orbits, .hero-burst, .hero-motes { position: absolute; inset: 0; }
+.hero-emblem svg, .hero-rings { width: 100%; height: 100%; overflow: visible; }
+.hero-emblem {
+  position: absolute;
+  top: calc(50% - var(--e) / 2);
+  left: calc(50% - var(--e) * 842 / 1600);
+  height: var(--e);
+  width: calc(var(--e) * 842 / 800);
+}
+
+/* Light behind the emblem; breathes with the family's float */
 .hero-glow {
-  background: radial-gradient(closest-side, rgba(242, 183, 5, 0.15), rgba(242, 183, 5, 0.05) 55%, transparent);
-  animation: hero-fade 1.8s ease-out 0.5s both;
+  background: radial-gradient(closest-side, rgba(242, 183, 5, 0.2), rgba(242, 183, 5, 0.07) 52%, transparent);
+  animation:
+    hero-glow-in 1.5s var(--ease) 0.85s backwards,
+    hero-breathe 6s var(--sine) 2.8s infinite;
 }
-.hero-rings {
-  overflow: visible;
+
+/* Rings. Stroke widths are in viewBox units: non-scaling-stroke would make the
+ * dashes ignore pathLength and break the draw-on. Dashes run slightly longer
+ * than the path so the closed rings show no seam. */
+.hero-rings, .hero-orbits {
   -webkit-mask-image: linear-gradient(#000 56%, transparent 80%);
   mask-image: linear-gradient(#000 56%, transparent 80%);
 }
-.hero-emblem {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  height: var(--e);
-  width: auto;
-  max-width: none;
-  transform: translate(-50%, -50%);
-  overflow: visible;
-}
-.hero-emblem :is(g, path) { transform-box: view-box; }
-
-/* Rings. Stroke widths are in viewBox units: non-scaling-stroke would make the
- * dashes ignore pathLength and break the draw-on. Dashes run slightly longer than the
- * path so the closed rings show no seam. */
-.hero-ring, .hero-ripple, .hero-arc { fill: none; }
 .hero-ring {
+  fill: none;
   stroke-width: 0.36;
   stroke-dasharray: 1.02;
   transform: rotate(-90deg);
-  animation: hero-draw 1.7s var(--ease) both;
+  animation: hero-draw 1.6s var(--ease) 0.9s both;
 }
-.hero-ring-outer { stroke: rgba(182, 163, 136, 0.5); }
-.hero-ring-mid   { stroke: rgba(31, 154, 168, 0.34); animation-delay: 0.12s; }
-.hero-ring-inner { stroke: rgba(242, 183, 5, 0.5);   animation-delay: 0.24s; }
-.hero-arc {
-  stroke: var(--teal);
-  stroke-width: 0.85;
-  stroke-linecap: round;
-  stroke-dasharray: 1.02;
-  animation: hero-draw 1.5s var(--ease) 0.5s both;
-}
-.hero-arc-sway { animation: hero-arc-sway 14s ease-in-out 2.4s infinite; }
-.hero-ripple {
-  stroke: var(--yellow);
-  stroke-width: 0.5;
+.hero-ring-outer { stroke: rgba(31, 154, 168, 0.5); animation-delay: 1.1s; }
+.hero-ring-mid   { stroke: rgba(102, 101, 206, 0.34); animation-delay: 1s; }
+.hero-ring-inner { stroke: rgba(242, 183, 5, 0.55); }
+
+/* Soft waves leaving the emblem */
+.hero-pulse {
+  inset: 14%;
+  border-radius: 50%;
+  border: 1.5px solid rgba(242, 183, 5, 0.6);
   opacity: 0;
-  animation: hero-ripple 1.5s ease-out 1.75s;
+  animation: hero-pulse 6s cubic-bezier(0.2, 0.6, 0.35, 1) 3s infinite;
+}
+.hero-pulse-late { border-color: rgba(31, 154, 168, 0.55); animation-delay: 6s; }
+
+/* Beads riding the rings, each with a comet's tail */
+.hero-orbit { position: absolute; border-radius: 50%; animation: hero-spin linear infinite, hero-fade 1.2s ease-out 1.9s backwards; }
+.hero-orbit-outer { inset: 1%;    animation-duration: 26s, 1.2s; color: var(--teal); }
+.hero-orbit-mid   { inset: 7.5%;  animation-duration: 20s, 1.2s; animation-direction: reverse, normal; color: #6665CE; }
+.hero-orbit-inner { inset: 14%;   animation-duration: 15s, 1.2s; color: var(--yellow); }
+.hero-orbit::before {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0 74%, currentColor 100%);
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+  mask: radial-gradient(closest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+}
+.hero-orbit-mid::before { transform: scaleX(-1); }
+.hero-orbit i {
+  position: absolute;
+  left: 50%;
+  width: clamp(7px, calc(var(--e) * 0.021), 13px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: currentColor;
+  transform: translate(-50%, -50%);
+  top: 0;
+}
+.hero-orbit i + i { top: 100%; opacity: 0.55; }
+
+/* The seed of light the hands are holding */
+.hero-seed {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  width: 46%;
+  aspect-ratio: 1;
+  margin: -23% 0 0 -23%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fff 6%, rgba(255, 226, 120, 0.95) 20%, rgba(242, 183, 5, 0.4) 45%, transparent);
+  opacity: 0;
+  animation: hero-seed 1.5s linear 0.15s;
 }
 
-/* Hands: cupped together, then opening */
-.hero-hand-left  { transform-origin: 415px 796px; animation: hero-hand-left 1.3s var(--ease) 0.1s both; }
-.hero-hand-right { transform-origin: 584px 796px; animation: hero-hand-right 1.3s var(--ease) 0.1s both; }
-.hero-cradle-left  { transform-origin: 415px 796px; animation: hero-cradle-left 6s ease-in-out 2.6s infinite; }
-.hero-cradle-right { transform-origin: 584px 796px; animation: hero-cradle-right 6s ease-in-out 2.6s infinite; }
+/* Hands: cupped around the light, then opening */
+.hero-cradle { animation: 6s var(--sine) 2.8s infinite; }
+.hero-cradle-left  { transform-origin: 40% 99.75%; animation-name: hero-cradle-left; }
+.hero-cradle-right { transform-origin: 60.1% 99.75%; animation-name: hero-cradle-right; }
+.hero-hand-left  { transform-origin: 40% 99.75%; animation: hero-hand-left 1.75s both; }
+.hero-hand-right { transform-origin: 60.1% 99.75%; animation: hero-hand-right 1.75s both; }
 
-/* The family, above the hands */
-.hero-float { animation: hero-float 6s ease-in-out 2.6s infinite; }
-.hero-parent { transform-origin: 530px 470px; animation: hero-parent 1.25s var(--settle) 0.55s both; }
-.hero-child-left  { transform-origin: 530px 320px; animation: hero-child-left 1.2s var(--settle) 0.95s both; }
-.hero-child-right { transform-origin: 530px 320px; animation: hero-child-right 1.2s var(--settle) 1.1s both; }
-.hero-sway-left  { transform-origin: 530px 322px; animation: hero-sway-left 6s ease-in-out 2.6s infinite; }
-.hero-sway-right { transform-origin: 530px 322px; animation: hero-sway-right 6s ease-in-out 2.9s infinite; }
-.hero-nod { transform-origin: 557px 130px; animation: hero-nod 6s ease-in-out 2.9s infinite; }
-.hero-head { animation: hero-head 0.75s var(--settle) both; }
-.hero-head-parent { transform-origin: 566px 50px;  animation-delay: 1.1s; }
-.hero-head-left   { transform-origin: 434px 178px; animation-delay: 1.5s; }
-.hero-head-right  { transform-origin: 644px 214px; animation-delay: 1.65s; }
+/* The family */
+.hero-float { animation: hero-float 6s var(--sine) 2.8s infinite; }
+.hero-parent { transform-origin: 53.7% 62%; animation: hero-parent 1.5s var(--pop) 0.9s both; }
+.hero-nod { transform-origin: 57% 16.5%; animation: hero-nod 6s var(--sine) 3.1s infinite; }
+.hero-head-parent { transform-origin: 58% 6.5%; animation: hero-head 1.1s var(--pop) 1.3s both; }
+.hero-sway-left  { transform-origin: 53.7% 40.5%; animation: hero-sway-left 6s var(--sine) 2.95s infinite; }
+.hero-sway-right { transform-origin: 53.7% 40.5%; animation: hero-sway-right 6s var(--sine) 3.1s infinite; }
+.hero-child-left  { transform-origin: 53.7% 40.5%; animation: hero-child-left 1.5s var(--soft) 1.08s both; }
+.hero-child-right { transform-origin: 53.7% 40.5%; animation: hero-child-right 1.5s var(--soft) 1.2s both; }
+.hero-head { transform-box: view-box; animation: hero-head 1.1s var(--pop) both; }
+.hero-head-left  { transform-origin: 434px 178px; animation-delay: 1.75s; }
+.hero-head-right { transform-origin: 644px 214px; animation-delay: 1.87s; }
+
+/* Burst: a shockwave and sparks, at the moment the light lets go */
+.hero-burst { --at: 0.95s; top: 41%; left: 53%; right: auto; bottom: auto; width: 0; height: 0; pointer-events: none; }
+.hero-burst.is-again { --at: 0.12s; }
+.hero-burst i {
+  position: absolute;
+  width: var(--s);
+  height: var(--s);
+  margin: calc(var(--s) / -2);
+  border-radius: 50%;
+  opacity: 0;
+  animation: hero-spark 1.5s cubic-bezier(0.1, 0.75, 0.25, 1) calc(var(--at) + var(--t));
+}
+.hero-burst b {
+  position: absolute;
+  width: calc(var(--e) * 1.15);
+  height: calc(var(--e) * 1.15);
+  margin: calc(var(--e) * -0.575);
+  border-radius: 50%;
+  border: 2px solid var(--yellow);
+  opacity: 0;
+  animation: hero-shock 1.2s cubic-bezier(0.1, 0.7, 0.3, 1) var(--at);
+}
+.hero-motes i {
+  position: absolute;
+  left: calc(50% + var(--x) * 46%);
+  top: 66%;
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  opacity: 0;
+  animation: hero-mote 7.4s linear calc(2.6s + var(--t)) infinite;
+}
 
 /* Title */
 .hero-title { position: relative; flex: none; max-width: 100%; text-align: center; }
@@ -119,7 +201,7 @@
 .hero-letter {
   display: inline-block;
   padding: 0 0.085em;
-  animation: hero-letter 1.3s var(--ease) 1.15s both;
+  animation: hero-letter 1.1s var(--soft) calc(1.55s + var(--d) * 0.045s) both;
 }
 .hero-descriptor {
   margin-top: 0.9em;
@@ -131,7 +213,7 @@
   text-transform: uppercase;
   white-space: pre-wrap;
   color: #6a6a6a;
-  animation: hero-rise 1s var(--ease) 1.55s both;
+  animation: hero-rise 1s var(--ease) 2.25s both;
 }
 
 /* Scroll cue: only where there is a wheel and room for it */
@@ -153,7 +235,7 @@
     text-indent: 0.2em;
     text-transform: uppercase;
     color: var(--light);
-    animation: hero-fade 0.8s ease-out 2.3s both;
+    animation: hero-fade 0.8s ease-out 2.9s both;
   }
   .hero-cue i { width: 1px; height: 22px; overflow: hidden; background: rgba(26, 29, 46, 0.14); }
   .hero-cue i::after {
@@ -161,35 +243,79 @@
     display: block;
     height: 100%;
     background: var(--teal);
-    animation: hero-cue 2.2s ease-in-out 2.8s infinite both;
+    animation: hero-cue 2.2s ease-in-out 3.3s infinite both;
   }
 }
 
-/* Hold the opening until the first-visit loading screen lifts, and rest the
- * endless parts while the hero is off screen. */
-.is-loading .hero *, .is-loading .hero *::after,
-.hero.is-away *, .hero.is-away *::after { animation-play-state: paused !important; }
+/* Scrolling away: the emblem sinks back as the page rises over it. */
+@supports (animation-timeline: scroll()) {
+  .hero-stage {
+    animation: hero-leave linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 90svh;
+  }
+}
+
+/* Rest the endless parts while the hero is off screen. */
+.hero.is-away .hero-stage *, .hero.is-away .hero-stage *::before,
+.hero.is-away .hero-cue *::after { animation-play-state: paused !important; }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero *, .hero *::after { animation: none !important; }
+  .hero *, .hero *::before, .hero *::after { animation: none !important; }
 }
 
 @keyframes hero-fade { from { opacity: 0; } }
-@keyframes hero-rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes hero-rise { from { opacity: 0; transform: translateY(12px); } }
 @keyframes hero-draw { from { stroke-dashoffset: 1.02; } to { stroke-dashoffset: 0; } }
-@keyframes hero-letter { from { opacity: 0; transform: translateX(calc(var(--o) * 0.22em)); } }
-@keyframes hero-hand-left  { from { opacity: 0; transform: translateY(90px) rotate(13deg); }  45% { opacity: 1; } }
-@keyframes hero-hand-right { from { opacity: 0; transform: translateY(90px) rotate(-13deg); } 45% { opacity: 1; } }
-@keyframes hero-parent { from { opacity: 0; transform: translateY(150px) scale(0.3); } 35% { opacity: 1; } }
-@keyframes hero-child-left  { from { opacity: 0; transform: translate(-60px, 70px) rotate(-75deg) scale(0.55); } 40% { opacity: 1; } }
-@keyframes hero-child-right { from { opacity: 0; transform: translate(60px, 70px) rotate(75deg) scale(0.55); }  40% { opacity: 1; } }
-@keyframes hero-head { from { opacity: 0; transform: translateY(26px) scale(0); } 40% { opacity: 1; } }
-@keyframes hero-ripple { 0% { opacity: 0.55; transform: scale(0.86); } 100% { opacity: 0; transform: scale(1.34); } }
-@keyframes hero-arc-sway { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(16deg); } 75% { transform: rotate(-16deg); } }
-@keyframes hero-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-20px); } }
-@keyframes hero-sway-left  { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-2.2deg); } }
-@keyframes hero-sway-right { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(2.4deg); } }
-@keyframes hero-nod { 0%, 100% { transform: rotate(0deg); } 50% { transform: translateY(-5px) rotate(3deg); } }
-@keyframes hero-cradle-left  { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-0.9deg); } }
-@keyframes hero-cradle-right { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(0.9deg); } }
+@keyframes hero-spin { to { transform: rotate(360deg); } }
+@keyframes hero-glow-in { from { opacity: 0; transform: scale(0.3); } }
+@keyframes hero-breathe { 0%, 100% { opacity: 1; transform: none; } 50% { opacity: 0.72; transform: scale(1.07); } }
+@keyframes hero-pulse { 0% { opacity: 0; transform: scale(0.72); } 12% { opacity: 0.8; } 60%, 100% { opacity: 0; transform: scale(1.42); } }
+@keyframes hero-seed {
+  0%   { opacity: 0; transform: translateY(14%) scale(0.05); animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1); }
+  38%  { opacity: 1; transform: translateY(4%) scale(0.72); animation-timing-function: cubic-bezier(0.5, 0, 0.6, 1); }
+  54%  { opacity: 1; transform: translateY(6%) scale(0.5); animation-timing-function: cubic-bezier(0.1, 0.8, 0.3, 1); }
+  100% { opacity: 0; transform: translateY(-20%) scale(2.1); }
+}
+@keyframes hero-hand-left {
+  0%   { opacity: 0; transform: translateY(26%) rotate(15deg); animation-timing-function: var(--ease); }
+  12%  { opacity: 1; }
+  50%  { transform: translateY(1.5%) rotate(13deg); animation-timing-function: var(--pop); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes hero-hand-right {
+  0%   { opacity: 0; transform: translateY(26%) rotate(-15deg); animation-timing-function: var(--ease); }
+  12%  { opacity: 1; }
+  50%  { transform: translateY(1.5%) rotate(-13deg); animation-timing-function: var(--pop); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes hero-parent { 0% { opacity: 0; transform: translateY(14%) scale(0.08); } 12% { opacity: 1; } 100% { transform: none; } }
+@keyframes hero-child-left  { 0% { opacity: 0; transform: translateY(8%) rotate(-210deg) scale(0.06); } 16% { opacity: 1; } 100% { transform: none; } }
+@keyframes hero-child-right { 0% { opacity: 0; transform: translateY(8%) rotate(210deg) scale(0.06); }  16% { opacity: 1; } 100% { transform: none; } }
+@keyframes hero-head { 0% { opacity: 0; transform: scale(0); } 12% { opacity: 1; } 100% { transform: none; } }
+@keyframes hero-spark {
+  0%   { opacity: 1; transform: rotate(var(--a)) translateX(0) scale(0.4); }
+  45%  { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--a)) translateX(calc(var(--e) * var(--r))) scale(1); }
+}
+@keyframes hero-shock { 0% { opacity: 0.9; transform: scale(0.1); } 100% { opacity: 0; transform: scale(1.25); } }
+@keyframes hero-mote {
+  0%   { opacity: 0; transform: none; }
+  14%  { opacity: 0.85; }
+  50%  { transform: translate(calc(var(--w) * var(--e) * 0.035), calc(var(--e) * -0.36)); }
+  72%  { opacity: 0.5; }
+  100% { opacity: 0; transform: translate(calc(var(--w) * var(--e) * -0.02), calc(var(--e) * -0.74)) scale(0.5); }
+}
+@keyframes hero-float { 0%, 100% { transform: none; } 50% { transform: translateY(-3%); } }
+@keyframes hero-sway-left  { 0%, 100% { transform: none; } 50% { transform: rotate(-2.6deg); } }
+@keyframes hero-sway-right { 0%, 100% { transform: none; } 50% { transform: rotate(2.8deg); } }
+@keyframes hero-nod { 0%, 100% { transform: none; } 50% { transform: translateY(-0.7%) rotate(3.5deg); } }
+@keyframes hero-cradle-left  { 0%, 100% { transform: none; } 50% { transform: rotate(-1.2deg); } }
+@keyframes hero-cradle-right { 0%, 100% { transform: none; } 50% { transform: rotate(1.2deg); } }
+@keyframes hero-letter {
+  0%   { opacity: 0; color: #E0A800; transform: translate(calc(var(--o) * -0.16em), 0.55em) scale(0.8); }
+  35%  { opacity: 1; }
+  55%  { color: #E0A800; }
+}
+@keyframes hero-leave { to { opacity: 0.15; transform: translateY(14svh) scale(0.9); } }
 @keyframes hero-cue { 0% { transform: translateY(-101%); } 55%, 70% { transform: translateY(0); } 100% { transform: translateY(101%); } }

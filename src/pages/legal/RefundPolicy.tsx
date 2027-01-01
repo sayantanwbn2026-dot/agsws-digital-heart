@@ -1,6 +1,9 @@
 import LegalLayout from "./LegalLayout";
+import { useGoldenAgeEnabled } from "@/hooks/useFeatureFlags";
 
-const RefundPolicy = () => (
+const RefundPolicy = () => {
+  const goldenAge = useGoldenAgeEnabled();
+  return (
   <LegalLayout
     title="Refund Policy"
     subtitle="When and how AGSWS processes refunds for donations and registration fees."
@@ -18,7 +21,7 @@ const RefundPolicy = () => (
       <li><strong>Duplicate transaction:</strong> Same amount charged twice within 24 hours due to a payment-gateway glitch</li>
       <li><strong>Incorrect amount:</strong> Demonstrably wrong amount charged (e.g. ₹50,000 instead of ₹500)</li>
       <li><strong>Unauthorised transaction:</strong> Donation made without the cardholder's consent (subject to bank verification)</li>
-      <li><strong>GoldenAge Care fee:</strong> ₹100 registration fee refundable within 7 days if the parent does not wish to proceed and no service has been rendered</li>
+      {goldenAge && <li><strong>GoldenAge Care fee:</strong> ₹100 registration fee refundable within 7 days if the parent does not wish to proceed and no service has been rendered</li>}
     </ul>
 
     <h2>3. How to Request a Refund</h2>
@@ -53,6 +56,7 @@ const RefundPolicy = () => (
       call our office during business hours.
     </p>
   </LegalLayout>
-);
+  );
+};
 
 export default RefundPolicy;

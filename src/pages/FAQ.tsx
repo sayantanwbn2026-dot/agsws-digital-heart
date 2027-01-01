@@ -6,21 +6,25 @@ import { useCMSList } from "@/hooks/useCMSList";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronDown } from "lucide-react";
 import { StaggerContainer } from "@/components/ui/StaggerContainer";
+import { useVisibleContent } from "@/hooks/useFeatureFlags";
 import PageHero from "@/components/layout/PageHero";
 
-const categories = ["Donations & Tax", "Parent Registration", "About AGSWS"];
-
 const FAQ = () => {
-  const [activeCategory, setActiveCategory] = useState(categories[0]);
+  const fallbackFaqs = useVisibleContent(staticFaqs);
+  const [picked, setActiveCategory] = useState<string | null>(null);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const { data: cmsFaqs } = useCMSList<any>('cms_faqs', [], { orderBy: { column: 'sort_order' } });
-  const faqs = cmsFaqs.length ? cmsFaqs.map((f: any) => ({ question: f.question, answer: f.answer, category: f.category })) : staticFaqs;
+  const faqs = cmsFaqs.length ? cmsFaqs.map((f: any) => ({ question: f.question, answer: f.answer, category: f.category })) : fallbackFaqs;
+  // Taken from the questions themselves, so a category added in the CMS appears
+  // here and one left empty disappears.
+  const categories = [...new Set(faqs.map((f) => f.category).filter(Boolean))] as string[];
+  const activeCategory = picked && categories.includes(picked) ? picked : categories[0];
 
   const filtered = faqs.filter((f) => f.category === activeCategory);
 
   useSEO(
     "FAQ",
-    "Frequently asked questions about AGSWS donations, registration, and services.",
+    "Frequently asked questions about AGSWS donations and services.",
     {
       jsonLd: {
         "@context": "https://schema.org",

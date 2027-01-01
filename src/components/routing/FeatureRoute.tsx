@@ -1,5 +1,5 @@
 // FeatureRoute — keeps a programme's page registered but unreachable while the
-// programme is switched off in Admin → Feature Toggles.
+// programme is switched off in Admin → GoldenAge Care On / Off.
 //
 // The route is never removed: the page, its form and its data all stay exactly
 // as they are, so switching the flag back on restores it untouched. While the

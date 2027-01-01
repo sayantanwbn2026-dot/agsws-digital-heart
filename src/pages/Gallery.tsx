@@ -2,9 +2,10 @@ import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useSEO } from "@/hooks/useSEO";
 import { galleryPhotos, galleryVideos } from "@/data/gallery";
-import { events as fallbackEvents, type AGSWSEvent } from "@/data/events";
+import { events as builtInEvents, type AGSWSEvent } from "@/data/events";
 import { getEventAlbum, type AlbumPhoto } from "@/data/eventAlbums";
 import { useCMSList } from "@/hooks/useCMSList";
+import { useVisibleContent } from "@/hooks/useFeatureFlags";
 import FadeInUp from "@/components/ui/FadeInUp";
 import ImagePlaceholder from "@/components/ui/ImagePlaceholder";
 import ModalPortal from "@/components/ui/ModalPortal";
@@ -19,6 +20,7 @@ const catLabels: Record<string, string> = {
 };
 
 const Gallery = () => {
+  const fallbackEvents = useVisibleContent(builtInEvents);
   useSEO("Photo & Video Gallery", "See AGSWS in action — photos and videos from our medical camps, education drives, and community events.");
 
   const { data: cmsGallery } = useCMSList<any>('cms_gallery', [], { orderBy: { column: 'sort_order', ascending: true } });
@@ -74,7 +76,7 @@ const Gallery = () => {
     return source
       .filter(e => e.isPast)
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  }, [cmsEvents]);
+  }, [cmsEvents, fallbackEvents]);
 
   const initialAlbumParam = searchParams.get('album');
   const [filter, setFilter] = useState<string>("all");

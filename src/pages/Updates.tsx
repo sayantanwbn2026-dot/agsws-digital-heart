@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useSEO } from "@/hooks/useSEO";
 import { supabase } from "@/integrations/supabase/client";
 import { updates, updateCategoryColors } from "@/data/updates";
+import { useVisibleContent } from "@/hooks/useFeatureFlags";
 import FadeInUp from "@/components/ui/FadeInUp";
 import { Mail, Phone, CheckCircle } from "lucide-react";
 import toast from "react-hot-toast";
@@ -45,6 +46,7 @@ const Updates = () => {
     (arr || []).map((p: any) => (typeof p === "string" ? p : p?.value)).filter(Boolean);
   const emailPerks = normalizePerks(copy.email_perks as any);
   const whatsappPerks = normalizePerks(copy.whatsapp_perks as any);
+  const fallbackUpdates = useVisibleContent(updates);
   const { data: cmsUpdates } = useCMSList<any>("cms_updates", [], { orderBy: { column: "update_date", ascending: false } });
   const list = cmsUpdates.length
     ? cmsUpdates.map((u: any) => ({
@@ -54,7 +56,7 @@ const Updates = () => {
         category: (u.category || "field") as keyof typeof updateCategoryColors,
         date: u.update_date || u.created_at,
       }))
-    : updates;
+    : fallbackUpdates;
 
   const [subscribing, setSubscribing] = useState(false);
   const handleEmailSub = async (e: React.FormEvent) => {

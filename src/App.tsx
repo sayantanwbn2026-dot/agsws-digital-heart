@@ -1,7 +1,5 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { DonateOverlayProvider } from "@/contexts/DonateOverlayContext";
 import { useLenis } from "@/hooks/useLenis";
@@ -9,13 +7,11 @@ import Navbar from "./components/layout/Navbar";
 import Footer from "./components/layout/Footer";
 import StickyDonationRibbon from "./components/layout/StickyDonationRibbon";
 import MobileBottomNav from "./components/layout/MobileBottomNav";
-import LoadingScreen from "./components/layout/LoadingScreen";
 import PreviewBar from "./components/layout/PreviewBar";
 import BackToTop from "./components/ui/BackToTop";
 import { AnimatePresence, motion } from "framer-motion";
 import CookieConsent from "./components/ui/CookieConsent";
-import DonateChoiceOverlay from "./components/ui/DonateChoiceOverlay";
-import CommandPalette from "./components/ui/CommandPalette";
+import { DonateChoiceOverlay, CommandPalette } from "./components/layout/OnDemand";
 import ScrollProgress from "./components/ui/ScrollProgress";
 import RouteFallback from "./components/ui/RouteFallback";
 import FeatureRoute from "./components/routing/FeatureRoute";
@@ -23,7 +19,6 @@ import { useCardSpotlight } from "@/hooks/useCardSpotlight";
 import { registerRoute, prefetchWhenIdle } from "@/lib/route-prefetch";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { useEffect, useState, lazy, Suspense } from "react";
-import { supabase } from "@/integrations/supabase/client";
 import { syncPreviewFromURL } from "@/lib/cms-preview";
 // Home ships in the entry chunk: it's the landing page for most visitors, so
 // making it wait on a second round-trip would cost LCP for no benefit.
@@ -97,6 +92,7 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
     let cancelled = false;
     (async () => {
       try {
+        const { supabase } = await import("@/integrations/supabase/client");
         const res = await supabase.functions.invoke("cms-auth", {
           body: { verify: true },
           headers: { Authorization: `Bearer ${token}` },
@@ -135,8 +131,6 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   return <>{children}</>;
 };
 
-const queryClient = new QueryClient();
-
 // Scroll to top on route change.
 // When Lenis smooth-scroll is active it keeps its OWN internal scroll
 // position, so a bare window.scrollTo leaves the two out of sync (the page
@@ -164,14 +158,16 @@ const AnimatedRoutes = () => {
     // page stays on screen. Hoisting the boundary lets the fallback replace the
     // whole animated area while the chunk loads.
     <Suspense fallback={<RouteFallback />}>
-      <AnimatePresence mode="wait">
+      {/* initial={false}: the first page of a visit paints straight away instead
+          of fading in. Opacity and a small lift only; blurring or scaling a
+          whole page is what made navigation stutter on phones. */}
+      <AnimatePresence mode="wait" initial={false}>
         <motion.div
           key={location.pathname}
-          initial={{ opacity: 0, y: 14, scale: 0.99, filter: "blur(4px)" }}
-          animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)", transitionEnd: { filter: "none" } }}
-          exit={{ opacity: 0, y: -10, scale: 0.99, filter: "blur(4px)" }}
-          transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
-          className="will-change-transform"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0, transitionEnd: { transform: "none" } }}
+          exit={{ opacity: 0, transition: { duration: 0.12 } }}
+          transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
         >
         <Routes location={location}>
           <Route path="/" element={<Home />} />
@@ -183,7 +179,7 @@ const AnimatedRoutes = () => {
           <Route path="/donate/medical" element={<DonateMedical />} />
           <Route path="/donate/education" element={<DonateEducation />} />
           {/* Registered but unreachable while GoldenAge Care is switched off in
-              Admin → Feature Toggles. Nothing is deleted; flipping the switch
+              Admin → GoldenAge Care On / Off. Nothing is deleted; flipping the switch
               back on restores the page exactly as it was. */}
           <Route path="/register-parent" element={<FeatureRoute flag="goldenage_enabled"><RegisterParent /></FeatureRoute>} />
           <Route path="/track" element={<TrackRegistration />} />
@@ -271,7 +267,6 @@ const AppInner = () => {
 
   return (
     <>
-      <LoadingScreen />
       <Toaster
         position="bottom-center"
         toastOptions={{
@@ -304,17 +299,13 @@ const AppInner = () => {
 };
 
 const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <LanguageProvider>
-        <DonateOverlayProvider>
-          <ErrorBoundary>
-            <AppInner />
-          </ErrorBoundary>
-        </DonateOverlayProvider>
-      </LanguageProvider>
-    </TooltipProvider>
-  </QueryClientProvider>
+  <LanguageProvider>
+    <DonateOverlayProvider>
+      <ErrorBoundary>
+        <AppInner />
+      </ErrorBoundary>
+    </DonateOverlayProvider>
+  </LanguageProvider>
 );
 
 export default App;

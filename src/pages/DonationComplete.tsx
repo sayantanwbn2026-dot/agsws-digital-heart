@@ -5,7 +5,6 @@ import { Check, Stethoscope, GraduationCap, Heart, Printer, Share2, ArrowRight, 
 import { useEffect, useRef } from "react";
 import CountUp from "react-countup";
 import FadeInUp from "@/components/ui/FadeInUp";
-import { jsPDF } from "jspdf";
 
 const gatewayConfig: Record<string, { icon: typeof Stethoscope; color: string; gradient: string; label: string }> = {
   medical: { icon: Stethoscope, color: "var(--teal)", gradient: "from-[var(--teal)] to-[var(--teal-dark)]", label: "Medical Aid" },
@@ -38,7 +37,10 @@ const DonationComplete = () => {
   const referralUrl = `${window.location.origin}/donate/${gateway}?ref=${name.split(" ")[0].toLowerCase()}${new Date().getFullYear()}`;
   const whatsappShareText = encodeURIComponent(`I just donated ₹${amountNum.toLocaleString("en-IN")} to AGSWS — a Kolkata NGO providing medical aid and education support.\n\nJoin me: ${referralUrl}`);
 
-  const downloadReceipt = () => {
+  const downloadReceipt = async () => {
+    // The PDF library is larger than the rest of the site, so it is fetched only
+    // by donors who ask for the PDF.
+    const { jsPDF } = await import("jspdf");
     const doc = new jsPDF({ unit: "pt", format: "a4" });
     const W = doc.internal.pageSize.getWidth();
     const M = 48;
@@ -70,7 +72,7 @@ const DonationComplete = () => {
     doc.setFontSize(10.5);
     doc.setTextColor(80, 80, 80);
     const intro = doc.splitTextToSize(
-      "We gratefully acknowledge receipt of your contribution towards AGSWS. Your generosity directly supports families in Kolkata through medical aid, education, and GoldenAge Care.",
+      "We gratefully acknowledge receipt of your contribution towards AGSWS. Your generosity directly supports families in Kolkata through our medical aid and education programmes.",
       W - M * 2
     );
     doc.text(intro, M, y);

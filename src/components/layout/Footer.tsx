@@ -3,7 +3,6 @@ import { useGoldenAgeEnabled, isGoldenAgePath } from '@/hooks/useFeatureFlags';
 import { Facebook, Twitter, Instagram, Linkedin, Youtube, Heart, ArrowUpRight, Mail, Phone, MapPin } from "lucide-react";
 import { motion } from "framer-motion";
 import { useRef, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
 import toast from "react-hot-toast";
 import { useCMSSection } from "@/hooks/useCMSSection";
 import { useCMSData } from "@/hooks/useCMSData";
@@ -134,6 +133,7 @@ const Footer = () => {
     }
     setSubmitting(true);
     try {
+      const { supabase } = await import("@/integrations/supabase/client");
       const { error } = await (supabase.from('newsletter_subscriptions' as any) as any)
         .insert({ email: cleanEmail, source: 'footer' });
       // 23505 = unique_violation → already subscribed; treat as success.

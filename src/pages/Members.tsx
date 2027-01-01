@@ -26,7 +26,7 @@ const getInitials = (name: string) =>
 const Members = () => {
   useSEO(
     "Members",
-    "Meet the people behind AGSWS — the team driving our medical, education, and GoldenAge Care work in Kolkata."
+    "Meet the people behind AGSWS — the team driving our medical and education work in Kolkata."
   );
 
   const { data: cmsTeam } = useCMSList<any>("cms_team", [], {

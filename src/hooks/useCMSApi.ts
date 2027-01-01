@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react';
+import { shrinkImage } from '@/lib/shrink-image';
 import { dedupedJsonFetch, invalidateDedupe } from '@/lib/request-dedupe';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
@@ -58,7 +59,7 @@ export function useCMSApi() {
 
   const uploadImage = useCallback(async (file: File, folder = 'general') => {
     const formData = new FormData();
-    formData.append('file', file);
+    formData.append('file', await shrinkImage(file));
     formData.append('folder', folder);
 
     const token = getToken();

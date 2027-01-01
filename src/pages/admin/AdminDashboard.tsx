@@ -255,7 +255,7 @@ const sections = [
   { id: 'transparency_page', label: 'Transparency Page', icon: Shield, table: '', fields: [], isCustom: true, group: 'Pages' },
   { id: 'footer', label: 'Footer Content', icon: PanelLeftClose, table: '', fields: [], isCustom: true, group: 'Pages' },
 
-  { id: 'feature_flags', label: 'Feature Toggles', icon: ToggleLeft, table: '', fields: [], isCustom: true, group: 'Settings' },
+  { id: 'feature_flags', label: 'GoldenAge Care On / Off', icon: ToggleLeft, table: '', fields: [], isCustom: true, group: 'Settings' },
   { id: 'payment', label: 'Payment Settings', icon: CreditCard, table: 'cms_payment_config', fields: paymentFields, singleRow: true, group: 'Settings' },
   { id: 'settings', label: 'Site Settings', icon: Settings, table: 'cms_site_settings', fields: settingsFields, singleRow: true, group: 'Settings' },
   { id: 'cms_audit', label: 'CMS Audit', icon: FileSearch, table: '', fields: [], isCustom: true, group: 'Operations' },
@@ -1443,15 +1443,15 @@ const AdminDashboard = () => {
     />;
     if (activeSection === 'feature_flags') return <SectionEditor
       sectionKey="feature_flags"
-      title="Feature Toggles"
-      description="Switch a whole programme on or off across the public site. Turning one off hides its menu links, cards, donate-overlay entry and page — nothing is deleted, so you can switch it back on any time and everything returns exactly as it was."
+      title="GoldenAge Care — On / Off"
+      description="Show or hide GoldenAge Care across the whole website with one switch. Nothing is deleted while it is hidden, so you can switch it on whenever you are ready and everything returns exactly as it was."
       fields={[{
         key: 'goldenage_enabled',
         label: 'GoldenAge Care programme',
         type: 'boolean',
         onLabel: 'Visible to visitors',
         offLabel: 'Hidden from visitors',
-        hint: 'When hidden: the GoldenAge Care links disappear from the top menu, the footer, the phone bottom bar, search and the donate pop-up; the programme card drops off the home page and the Initiatives page; and /register-parent sends visitors to the home page. Your saved content, registrations and payments are untouched. You can still open the page from here with Preview while it is hidden.',
+        hint: 'When hidden: the GoldenAge Care links disappear from the top menu, the footer, the phone bottom bar, search and the donate pop-up; the programme card drops off the home page and the Initiatives page; its questions leave the FAQ and its name is taken out of page text; and /register-parent sends visitors to the home page. Your saved content, registrations and payments are untouched. You can still open the page from here with Preview while it is hidden.',
       }]}
     />;
     if (activeSection === 'register_parent') return <SectionEditor

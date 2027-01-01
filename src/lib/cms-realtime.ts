@@ -1,54 +1,70 @@
 // Shared Supabase Realtime subscription manager for CMS tables.
 //
-// React hooks (useCMSData, useCMSList, useCMSSection) call subscribeRealtime()
-// to register a refetch callback against a given Postgres table. We multiplex
-// all subscribers for the same table onto a SINGLE Supabase channel so we
-// don't open dozens of WebSockets when many components mount.
+// React hooks call subscribeRealtime() to register a refetch callback against a
+// Postgres table. All subscribers for a table share ONE channel, torn down when
+// the last of them leaves.
 //
-// On any INSERT/UPDATE/DELETE in the table, every registered callback fires.
-// The channel is torn down automatically when the last subscriber unsubscribes.
+// The client (and its WebSocket) is loaded only once the page has settled: live
+// updates are a nicety and must not compete with the first paint. Someone who
+// leaves within those few seconds never opens a connection at all.
 
-import { supabase } from '@/integrations/supabase/client'
+import type { RealtimeChannel } from '@supabase/supabase-js'
+import { invalidateDedupe } from './request-dedupe'
 
 type Listener = () => void
 
-interface ChannelEntry {
-  channel: ReturnType<typeof supabase.channel>
-  listeners: Set<Listener>
+const START_DELAY_MS = 6000
+
+const listeners = new Map<string, Set<Listener>>()
+const channels = new Map<string, RealtimeChannel>()
+let client: typeof import('@/integrations/supabase/client').supabase | null = null
+let starting = false
+
+function open(table: string) {
+  if (!client || channels.has(table)) return
+  const channel = client
+    .channel(`cms-rt-${table}`)
+    .on('postgres_changes' as any, { event: '*', schema: 'public', table }, () => {
+      // Once per change, so the listeners below share a single refetch.
+      invalidateDedupe('cms-')
+      listeners.get(table)?.forEach((fn) => {
+        try { fn() } catch { /* ignore */ }
+      })
+    })
+    .subscribe()
+  channels.set(table, channel)
 }
 
-const channels = new Map<string, ChannelEntry>()
+function start() {
+  if (starting) return
+  starting = true
+  window.setTimeout(() => {
+    import('@/integrations/supabase/client')
+      .then(({ supabase }) => {
+        client = supabase
+        listeners.forEach((_, table) => open(table))
+      })
+      .catch(() => { starting = false })
+  }, START_DELAY_MS)
+}
 
 export function subscribeRealtime(table: string, listener: Listener): () => void {
-  let entry = channels.get(table)
-  if (!entry) {
-    const channel = supabase
-      .channel(`cms-rt-${table}`)
-      .on(
-        'postgres_changes' as any,
-        { event: '*', schema: 'public', table },
-        () => {
-          const e = channels.get(table)
-          if (!e) return
-          e.listeners.forEach((fn) => {
-            try { fn() } catch { /* ignore */ }
-          })
-        }
-      )
-      .subscribe()
-    entry = { channel, listeners: new Set() }
-    channels.set(table, entry)
-  }
-
-  entry.listeners.add(listener)
+  let set = listeners.get(table)
+  if (!set) listeners.set(table, (set = new Set()))
+  set.add(listener)
+  if (client) open(table)
+  else start()
 
   return () => {
-    const e = channels.get(table)
-    if (!e) return
-    e.listeners.delete(listener)
-    if (e.listeners.size === 0) {
-      try { supabase.removeChannel(e.channel) } catch { /* ignore */ }
+    const current = listeners.get(table)
+    if (!current) return
+    current.delete(listener)
+    if (current.size > 0) return
+    listeners.delete(table)
+    const channel = channels.get(table)
+    if (channel) {
       channels.delete(table)
+      try { client?.removeChannel(channel) } catch { /* ignore */ }
     }
   }
 }

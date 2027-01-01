@@ -1,7 +1,8 @@
 import { useState, useMemo } from "react";
 import { useSEO } from "@/hooks/useSEO";
-import { resources as fallbackResources } from "@/data/resources";
+import { resources as builtInResources } from "@/data/resources";
 import { useCMSList } from "@/hooks/useCMSList";
+import { useVisibleContent } from "@/hooks/useFeatureFlags";
 import { Download, Search } from "lucide-react";
 import PageHero from "@/components/layout/PageHero";
 import { StaggerContainer } from "@/components/ui/StaggerContainer";
@@ -10,6 +11,7 @@ const categories = ["All", "Annual Reports", "Financial Reports", "Medical Artic
 const colorBorder: Record<string, string> = { teal: "border-l-teal", purple: "border-l-purple", yellow: "border-l-yellow", beige: "border-l-beige" };
 
 const Resources = () => {
+  const fallbackResources = useVisibleContent(builtInResources);
   useSEO("Resources", "AGSWS resources — reports, articles, and research documents.");
   const { data: cmsResources } = useCMSList<any>('cms_resources', [], { orderBy: { column: 'sort_order', ascending: true } });
 
@@ -27,7 +29,7 @@ const Resources = () => {
       }));
     }
     return fallbackResources;
-  }, [cmsResources]);
+  }, [cmsResources, fallbackResources]);
 
   const [activeFilter, setActiveFilter] = useState("All");
   const [search, setSearch] = useState("");

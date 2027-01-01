@@ -13,6 +13,8 @@ export function useLenis() {
     // native scrolling (and assistive tech) behave predictably.
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (prefersReduced) return
+    // Touch screens already scroll smoothly; Lenis would only add a frame loop.
+    if (!window.matchMedia('(pointer: fine)').matches) return
 
     const lenis = new Lenis({
       duration: 1.2,
@@ -38,20 +40,6 @@ export function useLenis() {
     }
 
     raf = requestAnimationFrame(animate)
-
-    // Keep Framer Motion scroll in sync. Guarded against re-entrancy: Lenis
-    // also listens for native 'scroll' events on window to track position,
-    // so dispatching one here re-enters this same handler and recurses
-    // synchronously forever (RangeError: Maximum call stack size exceeded)
-    // on every single scroll tick — this was firing on every scroll frame
-    // and was the main cause of scroll jank/lag across the site.
-    let dispatchingScroll = false
-    lenis.on('scroll', () => {
-      if (dispatchingScroll) return
-      dispatchingScroll = true
-      window.dispatchEvent(new Event('scroll'))
-      dispatchingScroll = false
-    })
 
     return () => {
       cancelAnimationFrame(raf)

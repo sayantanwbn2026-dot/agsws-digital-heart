@@ -559,16 +559,6 @@ img { display: block; max-width: 100%; }
   text-transform: uppercase;
 }
 
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 9999;
-  opacity: 0.022;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
-}
-
 .display-hero {
   font-size: 72px;
   font-weight: 800;
@@ -713,16 +703,17 @@ body::before {
 
 .skip-to-main {
   position: absolute;
-  top: -40px;
+  top: 0;
+  transform: translateY(-101%);
   left: 0;
   background: var(--teal);
   color: white;
   padding: 8px 16px;
   z-index: 10000;
-  transition: top 0.2s;
+  transition: transform 0.2s;
 }
 .skip-to-main:focus {
-  top: 0;
+  transform: none;
 }
 
 @media (max-width: 768px) {

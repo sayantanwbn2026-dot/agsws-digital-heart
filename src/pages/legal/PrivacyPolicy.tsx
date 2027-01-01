@@ -1,6 +1,9 @@
 import LegalLayout from "./LegalLayout";
+import { useGoldenAgeEnabled } from "@/hooks/useFeatureFlags";
 
-const PrivacyPolicy = () => (
+const PrivacyPolicy = () => {
+  const goldenAge = useGoldenAgeEnabled();
+  return (
   <LegalLayout
     title="Privacy Policy"
     subtitle="How AGSWS collects, uses, and protects your personal information."
@@ -9,7 +12,7 @@ const PrivacyPolicy = () => (
     <h2>1. Information We Collect</h2>
     <p>
       We collect information you provide directly: name, email, phone, postal address, and payment
-      details when you donate, register a parent for GoldenAge Care, apply for support, or subscribe
+      details when you donate, {goldenAge && "register a parent for GoldenAge Care, "}apply for support, or subscribe
       to our newsletter. We also collect technical data (IP address, browser type, pages visited)
       through standard analytics.
     </p>
@@ -17,7 +20,7 @@ const PrivacyPolicy = () => (
     <h2>2. How We Use Your Information</h2>
     <ul>
       <li>Process donations and issue official donation receipts</li>
-      <li>Deliver GoldenAge Care services and emergency contact response</li>
+      {goldenAge && <li>Deliver GoldenAge Care services and emergency contact response</li>}
       <li>Review and respond to support applications</li>
       <li>Send transactional confirmations, impact updates, and newsletter content</li>
       <li>Comply with legal, tax, and audit obligations</li>
@@ -55,6 +58,7 @@ const PrivacyPolicy = () => (
       For privacy queries, contact us at <a href="mailto:contact@agsws.org">contact@agsws.org</a>.
     </p>
   </LegalLayout>
-);
+  );
+};
 
 export default PrivacyPolicy;

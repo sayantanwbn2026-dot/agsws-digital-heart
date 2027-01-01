@@ -17,7 +17,7 @@ const NotFound = () => {
   useSEO("Page Not Found", "The page you're looking for doesn't exist. Explore AGSWS causes and donate to support medical aid, education, and elderly care.");
   const { openOverlay } = useDonateOverlay();
   const goldenAgeEnabled = useGoldenAgeEnabled();
-  // Never suggest a programme that is switched off in Admin → Feature Toggles.
+  // Never suggest a programme that is switched off in Admin → GoldenAge Care On / Off.
   const visibleCauses = goldenAgeEnabled ? causes : causes.filter((c) => !isGoldenAgePath(c.to));
   const randomCause = useMemo(
     () => visibleCauses[Math.floor(Math.random() * visibleCauses.length)],
